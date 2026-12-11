@@ -1,0 +1,11 @@
+{
+  "name": "naic",
+  "owner": { "name": "NAIC frontend team" },
+  "plugins": [
+    {
+      "name": "naic",
+      "source": "./",
+      "description": "NAIC team toolkit (/naic:setup)"
+    }
+  ]
+}

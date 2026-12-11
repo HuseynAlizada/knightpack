@@ -1,0 +1,35 @@
+{
+  "name": "@naic/setup",
+  "version": "0.1.0",
+  "description": "npx @naic/setup — installs the NAIC toolkit into a project",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "naic-setup": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "type-check": "tsc -p tsconfig.json --noEmit"
+  },
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "commit-sheriff": "^3.0.1",
+    "@naic/claude-playbook": "^0.1.0",
+    "@naic/mcp-config": "^0.1.0",
+    "@naic/ci-review": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}
