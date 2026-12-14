@@ -43,6 +43,8 @@ export function formatPackageReport(packageReport: IPackagePatchReport) {
       `dependencies added: ${packageReport.addedDependencies.join(', ')}`,
     packageReport.addedDevDependencies.length &&
       `devDependencies added: ${packageReport.addedDevDependencies.join(', ')}`,
+    packageReport.addedOverrides.length &&
+      `overrides added: ${packageReport.addedOverrides.join(', ')}`,
     packageReport.keptDependencies.length &&
       `versions kept: ${packageReport.keptDependencies.join(', ')}`,
   ];

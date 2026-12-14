@@ -9,6 +9,7 @@ export function emptyPlan(): IModulePlan {
     scripts: {},
     dependencies: {},
     devDependencies: {},
+    overrides: {},
   };
 }
 

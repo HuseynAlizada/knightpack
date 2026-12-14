@@ -20,6 +20,7 @@ interface ITeamLibsAnswer {
   libNames: string[];
 }
 
+const ESLINT_RANGE = '^9.0.0 || ^10.0.0';
 const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
 
 const TEAM_LIBS: ITeamLib[] = [
@@ -145,6 +146,8 @@ export default defineModule<ITeamLibsAnswer>({
         kind: 'text',
         content: getEslintConfigText(plugins),
       });
+      if (!('eslint' in ctx.deps)) plan.devDependencies.eslint = ESLINT_RANGE;
+      for (const lib of plugins) plan.overrides[lib.name] = { eslint: '$eslint' };
       plan.notes.push(
         `Add the team ESLint rules to eslint.config.mjs:\n  import naicConventions from './${ESLINT_CONFIG_PATH}';\n  export default [...yourConfigs, ...naicConventions];`,
       );

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { readJsonObject, toJsonText, writeFileEnsured } from './fsUtils.js';
+import { isJsonObject, readJsonObject, toJsonText, writeFileEnsured } from './fsUtils.js';
 
 import type { IPackageJson } from './types.js';
 
@@ -8,6 +8,7 @@ export interface IPackagePatch {
   scripts: Record<string, string>;
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
+  overrides: Record<string, Record<string, string>>;
 }
 
 export interface IPackagePatchReport {
@@ -15,6 +16,7 @@ export interface IPackagePatchReport {
   keptScripts: string[];
   addedDependencies: string[];
   keptDependencies: string[];
+  addedOverrides: string[];
   addedDevDependencies: string[];
 }
 
@@ -54,21 +56,26 @@ export function patchPackageJson(
   const scriptChanges = getAddedEntries(scripts, patch.scripts, {});
   const depChanges = getAddedEntries(dependencies, patch.dependencies, devDependencies);
   const devDepChanges = getAddedEntries(devDependencies, patch.devDependencies, dependencies);
+  const overrides = isJsonObject(pkg.overrides) ? pkg.overrides : {};
+  const addedOverrides = Object.keys(patch.overrides).filter((name) => !(name in overrides));
 
   const addedCount = [scriptChanges, depChanges, devDepChanges].reduce(
     (count, changes) => count + Object.keys(changes.added).length,
     0,
   );
-  if (addedCount > 0 && !isDryRun) {
+  if (addedCount + addedOverrides.length > 0 && !isDryRun) {
     pkg.scripts = { ...scripts, ...scriptChanges.added };
     if (Object.keys(depChanges.added).length)
       pkg.dependencies = { ...dependencies, ...depChanges.added };
     if (Object.keys(devDepChanges.added).length)
       pkg.devDependencies = { ...devDependencies, ...devDepChanges.added };
+    for (const name of addedOverrides) overrides[name] = patch.overrides[name];
+    if (addedOverrides.length) pkg.overrides = overrides;
     writeFileEnsured(pkgPath, toJsonText(pkg));
   }
 
   return {
+    addedOverrides,
     keptScripts: scriptChanges.kept,
     addedScripts: Object.keys(scriptChanges.added),
     keptDependencies: [...depChanges.kept, ...devDepChanges.kept],

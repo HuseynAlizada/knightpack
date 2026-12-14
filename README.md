@@ -109,6 +109,10 @@ bunu CLI "Next steps" bölməsində göstərir.
 
   Avtomatik qoşulmur, çünki `lint` hissəsi (`commit-sheriff add-eslint`) `eslint.config.mjs`-i
   yenidən yazır.
+- **ESLint 10:** hər iki plugin-in `peerDependencies`-i `eslint ^8.57 || ^9`-dur, amma ESLint 10-da
+  da işləyir. Install `ERESOLVE` ilə dayanmasın deyə `package.json`-a `overrides` yazılır
+  (`"eslint": "$eslint"`). Proyektdə ESLint yoxdursa, `eslint@^9.0.0 || ^10.0.0` əlavə olunur.
+  Plugin-lərin peer aralığı `^10`-u əhatə edəndən sonra bu `overrides` silinə bilər.
 - **Versiyalar** `packages/setup/src/modules/teamLibs.ts`-dəki `TEAM_LIBS` siyahısındadır. Yeni
   versiya çıxanda orada yeniləyin.
 
