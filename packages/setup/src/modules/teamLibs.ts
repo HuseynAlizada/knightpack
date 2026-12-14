@@ -6,13 +6,13 @@ import type { TFramework, IProjectContext } from '../core/types.js';
 
 type TLibKind = 'dependency' | 'eslint-plugin';
 
-type TLibScope = 'React' | 'Next' | 'React/Next' | 'any';
+type TRendering = 'csr' | 'ssr' | 'both';
 
 interface ITeamLib {
   name: string;
   hint: string;
   kind: TLibKind;
-  scope: TLibScope;
+  rendering: TRendering;
   version: string;
   requires: string | null;
   note?: string;
@@ -30,15 +30,15 @@ const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
 const TEAM_LIBS: ITeamLib[] = [
   {
     name: 'servios',
-    scope: 'React',
+    rendering: 'csr',
     kind: 'dependency',
     version: '^1.0.23',
-    requires: 'react-router-dom',
+    requires: 'react',
     hint: 'API client, providers, caching (hesenv07, hhasanli)',
   },
   {
     name: 'everyday-helper',
-    scope: 'React/Next',
+    rendering: 'both',
     kind: 'dependency',
     version: '^1.6.1',
     requires: 'react',
@@ -46,7 +46,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'tanstack-cacher',
-    scope: 'React/Next',
+    rendering: 'both',
     kind: 'dependency',
     version: '^1.7.0',
     requires: '@tanstack/react-query',
@@ -54,7 +54,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'proxy-bridge',
-    scope: 'Next',
+    rendering: 'ssr',
     kind: 'dependency',
     version: '^1.1.0',
     requires: 'next',
@@ -63,7 +63,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'syncraft',
-    scope: 'React/Next',
+    rendering: 'csr',
     kind: 'dependency',
     version: '^0.1.2',
     requires: 'react',
@@ -71,7 +71,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'proofix',
-    scope: 'any',
+    rendering: 'both',
     kind: 'dependency',
     version: '^0.1.2',
     requires: 'zod',
@@ -79,7 +79,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'mhlang',
-    scope: 'React/Next',
+    rendering: 'both',
     kind: 'dependency',
     version: '^0.4.1',
     requires: 'react',
@@ -88,7 +88,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'eslint-plugin-sort-by-length',
-    scope: 'any',
+    rendering: 'both',
     kind: 'eslint-plugin',
     version: '^0.1.0',
     requires: null,
@@ -97,7 +97,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'eslint-plugin-code-conventions',
-    scope: 'any',
+    rendering: 'both',
     kind: 'eslint-plugin',
     version: '^0.1.1',
     requires: null,
@@ -106,12 +106,30 @@ const TEAM_LIBS: ITeamLib[] = [
   },
 ];
 
-function getApplicableLibs(ctx: IProjectContext) {
-  return TEAM_LIBS.filter((lib) => lib.requires === null || lib.requires in ctx.deps);
+const RENDERING_LABELS: Record<TRendering, string> = {
+  csr: 'CSR',
+  ssr: 'SSR',
+  both: 'CSR+SSR',
+};
+
+function getProjectRendering(ctx: IProjectContext): TRendering {
+  return ctx.framework === 'next' ? 'ssr' : 'csr';
 }
 
-function getOptionHint(lib: ITeamLib) {
-  return lib.scope === 'any' ? lib.hint : `[${lib.scope}] ${lib.hint}`;
+function isRenderingMatch(ctx: IProjectContext, lib: ITeamLib) {
+  return lib.rendering === 'both' || lib.rendering === getProjectRendering(ctx);
+}
+
+function hasRequiredDependency(ctx: IProjectContext, lib: ITeamLib) {
+  return lib.requires === null || lib.requires in ctx.deps;
+}
+
+function getApplicableLibs(ctx: IProjectContext) {
+  return TEAM_LIBS.filter((lib) => isRenderingMatch(ctx, lib) && hasRequiredDependency(ctx, lib));
+}
+
+function getOptionLabel(lib: ITeamLib) {
+  return `${lib.name} [${RENDERING_LABELS[lib.rendering]}]`;
 }
 
 function getEslintConfigText(plugins: ITeamLib[]) {
@@ -143,8 +161,8 @@ async function askTeamLibs(ctx: IProjectContext, io: { isInteractive: boolean })
     initialValues: getDefaultNames(ctx, applicableLibs),
     options: applicableLibs.map((lib) => ({
       value: lib.name,
-      label: lib.name,
-      hint: getOptionHint(lib),
+      label: getOptionLabel(lib),
+      hint: lib.hint,
     })),
   });
   if (isCancel(libNames)) throw new Error('Cancelled');
@@ -190,12 +208,22 @@ export default defineModule<ITeamLibsAnswer>({
       );
     }
 
-    const skippedLibs = TEAM_LIBS.filter(
-      (lib) => lib.requires !== null && !(lib.requires in ctx.deps),
-    );
-    if (skippedLibs.length) {
+    const otherRenderingLibs = TEAM_LIBS.filter((lib) => !isRenderingMatch(ctx, lib));
+    if (otherRenderingLibs.length) {
+      const projectLabel = RENDERING_LABELS[getProjectRendering(ctx)];
       plan.notes.push(
-        `Not offered (project has no matching dependency): ${skippedLibs
+        `Not offered (not for this ${projectLabel} project): ${otherRenderingLibs
+          .map((lib) => `${lib.name} [${RENDERING_LABELS[lib.rendering]}]`)
+          .join(', ')}.`,
+      );
+    }
+
+    const missingDependencyLibs = TEAM_LIBS.filter(
+      (lib) => isRenderingMatch(ctx, lib) && !hasRequiredDependency(ctx, lib),
+    );
+    if (missingDependencyLibs.length) {
+      plan.notes.push(
+        `Not offered (project has no matching dependency): ${missingDependencyLibs
           .map((lib) => `${lib.name} needs ${lib.requires}`)
           .join(', ')}.`,
       );

@@ -8,18 +8,18 @@ npx @naic/setup
 
 ## Paketlər
 
-| Paket | Hissə | Harada | Nə üçün | Şərt | Müəllif |
-|---|---|---|---|---|---|
-| [`commit-sheriff`](https://www.npmjs.com/package/commit-sheriff) | `commit-sheriff`, `lint` (CORE) | devDependencies | branch və commit yoxlaması, ESLint + Prettier | — | huseyn01 |
-| [`servios`](https://www.npmjs.com/package/servios) | `team-libs` | dependencies | API client, provider-lər, caching | `react-router-dom` (yalnız React, Next-də yox) | hesenv07, hhasanli |
-| [`everyday-helper`](https://www.npmjs.com/package/everyday-helper) | `team-libs` | dependencies | React hook-ları və helper-lər | `react` | hhasanli, hesenv07 |
-| [`tanstack-cacher`](https://www.npmjs.com/package/tanstack-cacher) | `team-libs` | dependencies | TanStack Query cache helper-ləri | `@tanstack/react-query` | hhasanli, sahira23 |
-| [`proxy-bridge`](https://www.npmjs.com/package/proxy-bridge) | `team-libs` | dependencies | Next.js token proxy, httpOnly cookie | `next` | themirzaliyev |
-| [`syncraft`](https://www.npmjs.com/package/syncraft) | `team-libs` | dependencies | tab-lar arasında sinxron state | `react` | hesenv07 |
-| [`proofix`](https://www.npmjs.com/package/proofix) | `team-libs` | dependencies | Zod validatorları: ad, parol, IBAN, IP | `zod` | hesenv07 |
-| [`mhlang`](https://www.npmjs.com/package/mhlang) | `team-libs` | dependencies | React və Next.js üçün type-safe i18n | `react` | mhmmdhsynv |
-| [`eslint-plugin-sort-by-length`](https://www.npmjs.com/package/eslint-plugin-sort-by-length) | `team-libs` | devDependencies | import, prop, field sıralaması uzunluğa görə | — | tamerlan93 |
-| [`eslint-plugin-code-conventions`](https://www.npmjs.com/package/eslint-plugin-code-conventions) | `team-libs` | devDependencies | handler/boolean adları, `import type`, fayl strukturu | — | tamerlan93 |
+| Paket | Hissə | Harada | Nə üçün | Render | Şərt | Müəllif |
+|---|---|---|---|---|---|---|
+| [`commit-sheriff`](https://www.npmjs.com/package/commit-sheriff) | `commit-sheriff`, `lint` (CORE) | devDependencies | branch və commit yoxlaması, ESLint + Prettier | — | — | huseyn01 |
+| [`servios`](https://www.npmjs.com/package/servios) | `team-libs` | dependencies | API client, provider-lər, caching | CSR | `react` | hesenv07, hhasanli |
+| [`everyday-helper`](https://www.npmjs.com/package/everyday-helper) | `team-libs` | dependencies | React hook-ları və helper-lər | CSR+SSR | `react` | hhasanli, hesenv07 |
+| [`tanstack-cacher`](https://www.npmjs.com/package/tanstack-cacher) | `team-libs` | dependencies | TanStack Query cache helper-ləri | CSR+SSR | `@tanstack/react-query` | hhasanli, sahira23 |
+| [`proxy-bridge`](https://www.npmjs.com/package/proxy-bridge) | `team-libs` | dependencies | Next.js token proxy, httpOnly cookie | SSR | `next` | themirzaliyev |
+| [`syncraft`](https://www.npmjs.com/package/syncraft) | `team-libs` | dependencies | tab-lar arasında sinxron state | CSR | `react` | hesenv07 |
+| [`proofix`](https://www.npmjs.com/package/proofix) | `team-libs` | dependencies | Zod validatorları: ad, parol, IBAN, IP | CSR+SSR | `zod` | hesenv07 |
+| [`mhlang`](https://www.npmjs.com/package/mhlang) | `team-libs` | dependencies | React və Next.js üçün type-safe i18n | CSR+SSR | `react` | mhmmdhsynv |
+| [`eslint-plugin-sort-by-length`](https://www.npmjs.com/package/eslint-plugin-sort-by-length) | `team-libs` | devDependencies | import, prop, field sıralaması uzunluğa görə | CSR+SSR | — | tamerlan93 |
+| [`eslint-plugin-code-conventions`](https://www.npmjs.com/package/eslint-plugin-code-conventions) | `team-libs` | devDependencies | handler/boolean adları, `import type`, fayl strukturu | CSR+SSR | — | tamerlan93 |
 
 ## Quraşdırma
 
@@ -103,10 +103,12 @@ bunu CLI "Next steps" bölməsində göstərir.
 
 ### team-libs
 
-- **Şərt:** proyektdə şərtdəki paket yoxdursa, kitabxana təklif olunmur. Məsələn, `proxy-bridge`
-  yalnız Next.js-də, `servios` yalnız `react-router-dom` olan React proyektində (Next-də yox),
-  `proofix` yalnız `zod` olan proyektdə.
-- **Etiket:** siyahıda hər paketin yanında `[React]`, `[Next]` və ya `[React/Next]` yazılır.
+- **Render növü:** `next` olan proyekt SSR, qalanları (Vite və s.) CSR sayılır. SSR proyektində
+  `[SSR]` və `[CSR+SSR]`, CSR proyektində `[CSR]` və `[CSR+SSR]` paketləri təklif olunur. Məsələn,
+  `servios` və `syncraft` Next-də, `proxy-bridge` Vite-də göstərilmir.
+- **Şərt:** proyektdə şərtdəki paket yoxdursa, kitabxana təklif olunmur. Məsələn, `proofix` yalnız
+  `zod` olan, `tanstack-cacher` yalnız `@tanstack/react-query` olan proyektdə.
+- **Etiket:** siyahıda hər paketin adının yanında `[CSR]`, `[SSR]` və ya `[CSR+SSR]` yazılır.
 - **Default seçim:** ESLint plugin-ləri, proyektdə artıq olan paketlər və Next proyektində
   `proxy-bridge`. `--yes` rejimində də yalnız bunlar quraşdırılır, qalanları interaktiv rejimdə
   seçilir.
@@ -192,6 +194,7 @@ Komandanın yeni npm paketi `packages/setup/src/modules/teamLibs.ts`-dəki `TEAM
 {
   name: 'my-package',
   kind: 'dependency',          // və ya 'eslint-plugin' (devDependencies-ə gedir)
+  rendering: 'both',           // 'csr' — yalnız Vite/SPA, 'ssr' — yalnız Next, 'both' — hər ikisi
   version: '^1.0.0',
   requires: 'react',           // bu paket proyektdə yoxdursa təklif olunmur; null — həmişə
   hint: 'bir sətirlik izah (müəllif)',
