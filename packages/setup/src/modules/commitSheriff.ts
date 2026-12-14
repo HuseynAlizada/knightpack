@@ -49,6 +49,15 @@ function parseModuleList(rawModules: string) {
     .filter(Boolean);
 }
 
+function validateModuleList(value: string | undefined) {
+  const invalidModules = parseModuleList(value ?? '').filter(
+    (moduleName) => !PROJECT_KEY_PATTERN.test(moduleName),
+  );
+  return invalidModules.length
+    ? `Not a module name: ${invalidModules.join(', ')}. Use letters and digits starting with a letter, e.g. PRO, AUTH`
+    : undefined;
+}
+
 function validateProjectKey(value: string | undefined) {
   return PROJECT_KEY_PATTERN.test(value ?? '')
     ? undefined
@@ -83,6 +92,7 @@ async function askSheriffConfig(ctx: IProjectContext, io: IModuleIo): Promise<IS
   const rawModules = unwrap(
     await text({
       message: 'Modules (comma separated, empty = any uppercase module)',
+      validate: validateModuleList,
       initialValue: fallback.modules.join(', '),
     }),
   );

@@ -11,6 +11,7 @@ import { formatFileReports, formatPackageReport, formatStatus } from './report.j
 import type { IModulePlan, IRegisteredModule, ISetupOptions, TDetectStatus } from './core/types.js';
 
 interface IDetectedModule {
+  hint: string;
   status: TDetectStatus;
   naicModule: IRegisteredModule;
 }
@@ -34,10 +35,10 @@ async function selectModules(
     message: `Core parts are always set up (${core.map(({ naicModule }) => naicModule.label).join(', ')}). Optional parts:`,
     required: false,
     initialValues: presentOptional.map(({ naicModule }) => naicModule.id),
-    options: optional.map(({ naicModule, status }) => ({
+    options: optional.map(({ naicModule, status, hint }) => ({
       value: naicModule.id,
       label: naicModule.label,
-      hint: `${naicModule.hint} · ${formatStatus(status)}`,
+      hint: `${hint} · ${formatStatus(status)}`,
     })),
   });
   if (isCancel(chosenIds)) throw new Error('Cancelled');
@@ -86,7 +87,11 @@ export async function runSetup(cwd: string, options: ISetupOptions) {
   intro(options.dryRun ? 'NAIC setup (dry run)' : 'NAIC setup');
 
   const ctx = loadProjectContext(cwd);
-  const detected = MODULES.map((naicModule) => ({ naicModule, status: naicModule.detect(ctx) }));
+  const detected = MODULES.map((naicModule) => ({
+    naicModule,
+    status: naicModule.detect(ctx),
+    hint: typeof naicModule.hint === 'function' ? naicModule.hint(ctx) : naicModule.hint,
+  }));
   note(
     detected
       .map(({ naicModule, status }) => `${formatStatus(status).padEnd(12)} ${naicModule.label}`)

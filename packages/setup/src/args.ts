@@ -35,6 +35,14 @@ function splitList(rawValue: string | undefined) {
     .filter(Boolean);
 }
 
+function parseModules(rawModules: string | undefined) {
+  const modules = splitList(rawModules)?.map((moduleName) => moduleName.toUpperCase()) ?? null;
+  const invalidModules = modules?.filter((moduleName) => !/^[A-Z][A-Z0-9]*$/.test(moduleName));
+  if (invalidModules?.length)
+    throw new Error(`Not a module name in --modules: ${invalidModules.join(', ')}`);
+  return modules;
+}
+
 function parseOnly(rawValue: string | undefined): TModuleId[] | null {
   const requestedIds = splitList(rawValue);
   if (!requestedIds) return null;
@@ -79,7 +87,7 @@ export function parseCliArgs(argv: string[]): IParsedArgs {
       only: parseOnly(values.only),
       project: values.project?.toUpperCase() ?? null,
       onConflict: parseConflict(values['on-conflict']),
-      modules: splitList(values.modules)?.map((moduleName) => moduleName.toUpperCase()) ?? null,
+      modules: parseModules(values.modules),
     },
   };
 }

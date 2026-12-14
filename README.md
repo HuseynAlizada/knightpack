@@ -33,8 +33,9 @@ CLI belə işləyir:
 
 1. Proyekti skan edir və hər hissə üçün `✔ installed` / `◐ partial` / `✖ missing` göstərir.
 2. CORE hissələr (`commit-sheriff`, `lint`) həmişə quraşdırılır.
-3. `team-libs`-də paketləri checkbox siyahısından seçirsiniz. Proyektə uyğun olanlar əvvəlcədən
-   işarəlidir.
+3. `team-libs`-də paketləri checkbox siyahısından seçirsiniz. Siyahıda yalnız proyektə uyğun
+   paketlər görünür. ESLint plugin-ləri və proyektdə artıq olan paketlər əvvəlcədən işarəlidir,
+   qalan kitabxanaları lazım olduqda özünüz seçirsiniz.
 4. Mövcud fərqli fayl üçün soruşur:
    - **merge**: yalnız JSON fayllarda işləyir. Sizin dəyərləriniz qalır, çatışmayan key-lər əlavə olunur.
    - **skip**: fayl olduğu kimi qalır.
@@ -52,7 +53,7 @@ qovluq `.gitignore`-a avtomatik əlavə olunur.
 | `--yes` | Heç nə soruşmur. CORE hissələr və proyektdə artıq olan hissələr quraşdırılır. Konfliktdə `skip` seçilir. |
 | `--only=team-libs` | Yalnız sadalanan hissələri quraşdırır: `commit-sheriff`, `lint`, `team-libs`. |
 | `--project=ECISP` | `.commitsheriffrc.json` üçün Jira project key. |
-| `--modules=PRO,AUTH` | Branch və commit üçün modul siyahısı (`useModules: true` edir). |
+| `--modules=PRO,AUTH` | Branch və commit üçün modul siyahısı (`useModules: true` edir). Hər modul hərflə başlamalı, yalnız böyük hərf və rəqəm olmalıdır. |
 | `--on-conflict=skip\|merge\|overwrite` | Sualsız rejimdə konfliktlər üçün seçim. |
 | `--dry-run` | Heç nə yazmır, yalnız nəyin dəyişəcəyini göstərir. |
 | `--no-install` | `npm install` və post-install əmrlərini işlətmir, onları siyahı kimi göstərir. |
@@ -95,6 +96,8 @@ bunu CLI "Next steps" bölməsində göstərir.
 
 - **Şərt:** proyektdə şərtdəki paket yoxdursa, kitabxana təklif olunmur. Məsələn, `proxy-bridge`
   yalnız Next.js-də, `proofix` yalnız `zod` olan proyektdə.
+- **Default seçim:** ESLint plugin-ləri və proyektdə artıq olan paketlər. `--yes` rejimində də
+  yalnız bunlar quraşdırılır, yeni kitabxanalar interaktiv rejimdə seçilir.
 - **Köhnə versiya:** proyektdə paket artıq varsa, versiyası dəyişdirilmir. Fərq "versions kept"
   sətrində göstərilir.
 - **mhlang:** quraşdırılandan sonra `npx mhlang init` ilə i18n strukturu yaradılır.

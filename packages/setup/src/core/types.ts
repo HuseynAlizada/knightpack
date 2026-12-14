@@ -88,7 +88,7 @@ export interface IModuleIo {
 export interface INaicModule<TAnswer> {
   id: TModuleId;
   tier: TTier;
-  hint: string;
+  hint: string | ((ctx: IProjectContext) => string);
   label: string;
   detect: (ctx: IProjectContext) => TDetectStatus;
   ask?: (ctx: IProjectContext, io: IModuleIo) => Promise<TAnswer>;
@@ -98,7 +98,7 @@ export interface INaicModule<TAnswer> {
 export interface IRegisteredModule {
   id: TModuleId;
   tier: TTier;
-  hint: string;
+  hint: string | ((ctx: IProjectContext) => string);
   label: string;
   detect: (ctx: IProjectContext) => TDetectStatus;
   resolve: (ctx: IProjectContext, io: IModuleIo) => Promise<IModulePlan>;

@@ -102,15 +102,22 @@ function getEslintConfigText(plugins: ITeamLib[]) {
   return `${imports.join('\n')}\n\nexport default [\n${configs.join('\n')}\n];\n`;
 }
 
+function getDefaultNames(ctx: IProjectContext, applicableLibs: ITeamLib[]) {
+  return applicableLibs
+    .filter((lib) => lib.kind === 'eslint-plugin' || lib.name in ctx.deps)
+    .map((lib) => lib.name);
+}
+
 async function askTeamLibs(ctx: IProjectContext, io: { isInteractive: boolean }) {
   const applicableLibs = getApplicableLibs(ctx);
   const allNames = applicableLibs.map((lib) => lib.name);
-  if (!io.isInteractive || !allNames.length) return { libNames: allNames };
+  if (!allNames.length) return { libNames: [] };
+  if (!io.isInteractive) return { libNames: getDefaultNames(ctx, applicableLibs) };
 
   const libNames = await multiselect<string>({
     message: 'Which team packages?',
     required: false,
-    initialValues: allNames,
+    initialValues: getDefaultNames(ctx, applicableLibs),
     options: applicableLibs.map((lib) => ({ value: lib.name, label: lib.name, hint: lib.hint })),
   });
   if (isCancel(libNames)) throw new Error('Cancelled');
@@ -121,7 +128,10 @@ export default defineModule<ITeamLibsAnswer>({
   tier: 'optional',
   id: 'team-libs',
   label: 'Team packages',
-  hint: 'servios, everyday-helper, tanstack-cacher, proxy-bridge, syncraft, proofix, mhlang, ESLint plugins',
+  hint: (ctx) =>
+    getApplicableLibs(ctx)
+      .map((lib) => lib.name)
+      .join(', '),
   detect(ctx) {
     const applicableLibs = getApplicableLibs(ctx);
     const presentCount = applicableLibs.filter((lib) => lib.name in ctx.deps).length;
