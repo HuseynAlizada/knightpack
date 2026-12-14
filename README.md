@@ -89,6 +89,15 @@ Proyektə məxsus dəyişiklikləri olan hook-lar konflikt kimi göstərilir. De
 config-i varsa, toolkit əvvəlcə soruşur. `--yes` rejimində yalnız `--on-conflict=overwrite`
 verilibsə işə düşür.
 
+**ESLint 10:** commit-sheriff preset-i (`eslint-plugin-react`, `eslint-plugin-import`,
+`eslint-plugin-jsx-a11y`) ESLint 10-da işləmir: `eslint-plugin-react` qaydaları yüklənəndə çökür.
+Ona görə lint quraşdırılanda proyektdəki `eslint` və `@eslint/js` 10-dursa, `^9`-a endirilir
+("versions changed" sətri). Yeni Vite proyektləri default olaraq ESLint 10 ilə gəlir.
+
+**TypeScript:** `add-eslint`-in qurduğu `@vitest/eslint-plugin` TypeScript 6+ istəyir, qalan
+plugin-lər isə TypeScript 5. Sonrakı `npm install` `ERESOLVE` ilə dayanmasın deyə
+`package.json`-a `overrides` yazılır: `"@vitest/eslint-plugin": { "typescript": "$typescript" }`.
+
 Köhnə `.eslintrc.*` faylları silinmir. ESLint 9 `eslint.config.mjs` olanda onları nəzərə almır,
 bunu CLI "Next steps" bölməsində göstərir.
 
@@ -127,10 +136,12 @@ Bu problemlər toolkit-də deyil, `commit-sheriff` paketindədir və orada düz�
    `"type": "module"` olan proyektlərdə (yeni Vite proyektlərində default belədir) Prettier və
    lint-staged bu səbəbdən dayanır. Hələlik faylın adını `.prettierrc.cjs` etmək kifayətdir.
 2. **`add-eslint` plugin-ləri versiyasız (`latest`) və `--legacy-peer-deps` ilə quraşdırır.**
-   `@vitest/eslint-plugin@1.6+` TypeScript 6 istəyir, `@typescript-eslint` isə `<6.1`. Nəticədə
-   TypeScript 5 olan proyektdə sonrakı adi `npm install` `ERESOLVE` ilə dayanır.
-3. **İlk commit-dən əvvəl branch adı yoxlanmır.** Hook bu halı "Detached HEAD" kimi görür.
-4. **`add-eslint` `eslint.config.mjs` yazır, amma mövcud `eslint.config.js`-ə toxunmur.** ESLint
+   `@vitest/eslint-plugin@1.6+` TypeScript 6 istəyir, `@typescript-eslint` isə `<6.1`. Toolkit
+   bunu `overrides` ilə keçir (yuxarıda "lint" bölməsinə baxın).
+3. **`add-eslint` proyektdə artıq olan ESLint 10-a toxunmur**, amma preset-i ESLint 10-da işləmir.
+   Toolkit ESLint-i `^9`-a endirir.
+4. **İlk commit-dən əvvəl branch adı yoxlanmır.** Hook bu halı "Detached HEAD" kimi görür.
+5. **`add-eslint` `eslint.config.mjs` yazır, amma mövcud `eslint.config.js`-ə toxunmur.** ESLint
    `eslint.config.js`-i `.mjs`-dən əvvəl oxuyur, ona görə yeni config işləmir. Vite proyektlərində
    bu fayl default olaraq var. Toolkit bu halda "Next steps"-də xəbərdarlıq edir: qaydaları
    `eslint.config.mjs`-ə köçürüb `eslint.config.js`-i silin (köhnə nüsxə `.naic-backup/`-dadır).

@@ -56,6 +56,7 @@ function combinePlans(plans: IModulePlan[]): IModulePlan {
       dependencies: { ...combined.dependencies, ...plan.dependencies },
       devDependencies: { ...combined.devDependencies, ...plan.devDependencies },
       overrides: { ...combined.overrides, ...plan.overrides },
+      versionChanges: { ...combined.versionChanges, ...plan.versionChanges },
       files: [
         ...combined.files,
         ...plan.files.filter((op) => !seenPaths.has(op.path) && Boolean(seenPaths.add(op.path))),
@@ -133,7 +134,8 @@ export async function runSetup(cwd: string, options: ISetupOptions) {
   const hasNewDependencies =
     packageReport.addedDependencies.length +
       packageReport.addedDevDependencies.length +
-      packageReport.addedOverrides.length >
+      packageReport.addedOverrides.length +
+      packageReport.changedVersions.length >
     0;
   const pendingCommands = [
     ...(hasNewDependencies ? ['npm install'] : []),

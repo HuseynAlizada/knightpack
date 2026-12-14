@@ -20,7 +20,7 @@ interface ITeamLibsAnswer {
   libNames: string[];
 }
 
-const ESLINT_RANGE = '^9.0.0 || ^10.0.0';
+const ESLINT_RANGE = '^9.0.0';
 const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
 
 const TEAM_LIBS: ITeamLib[] = [

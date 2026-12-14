@@ -78,6 +78,7 @@ export interface IModulePlan {
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
   overrides: Record<string, Record<string, string>>;
+  versionChanges: Record<string, string>;
 }
 
 export interface IModuleIo {

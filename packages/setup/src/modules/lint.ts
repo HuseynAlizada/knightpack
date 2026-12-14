@@ -28,6 +28,14 @@ const LINT_CONFIG_FILES = [
   'prettier.config.mjs',
 ];
 
+const SUPPORTED_ESLINT = '^9';
+const ESLINT_CORE_PACKAGES = ['eslint', '@eslint/js'];
+
+function getMajorVersion(range: string | undefined) {
+  const majorMatch = range?.match(/\d+/);
+  return majorMatch ? Number(majorMatch[0]) : null;
+}
+
 interface ILintAnswer {
   shouldRun: boolean;
   existingFiles: string[];
@@ -79,6 +87,17 @@ export default defineModule<ILintAnswer>({
       command: 'npx',
       args: ['commit-sheriff', 'add-eslint'],
     });
+    const tooNewPackages = ESLINT_CORE_PACKAGES.filter(
+      (name) => (getMajorVersion(ctx.deps[name]) ?? 0) > 9,
+    );
+    for (const name of tooNewPackages) plan.versionChanges[name] = SUPPORTED_ESLINT;
+    if (tooNewPackages.length) {
+      plan.notes.push(
+        `${tooNewPackages.join(', ')} moved back to ${SUPPORTED_ESLINT}: the commit-sheriff preset (eslint-plugin-react, eslint-plugin-import, eslint-plugin-jsx-a11y) does not run on ESLint 10 yet.`,
+      );
+    }
+    if (!('typescript' in ctx.deps)) plan.devDependencies.typescript = '^5';
+    plan.overrides['@vitest/eslint-plugin'] = { typescript: '$typescript' };
     plan.scripts = {
       lint: 'eslint .',
       'lint:fix': 'eslint . --fix',

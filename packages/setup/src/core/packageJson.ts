@@ -9,6 +9,7 @@ export interface IPackagePatch {
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
   overrides: Record<string, Record<string, string>>;
+  versionChanges: Record<string, string>;
 }
 
 export interface IPackagePatchReport {
@@ -17,6 +18,7 @@ export interface IPackagePatchReport {
   addedDependencies: string[];
   keptDependencies: string[];
   addedOverrides: string[];
+  changedVersions: string[];
   addedDevDependencies: string[];
 }
 
@@ -42,6 +44,18 @@ function formatAdded(added: Record<string, string>) {
   return Object.entries(added).map(([name, version]) => `${name}@${version}`);
 }
 
+function changeVersions(pkg: IPackageJson, versionChanges: Record<string, string>) {
+  const changed: string[] = [];
+  for (const [name, version] of Object.entries(versionChanges)) {
+    const section = pkg.dependencies?.[name] !== undefined ? pkg.dependencies : pkg.devDependencies;
+    const currentVersion = section?.[name];
+    if (!section || currentVersion === undefined || currentVersion === version) continue;
+    section[name] = version;
+    changed.push(`${name} ${currentVersion} → ${version}`);
+  }
+  return changed;
+}
+
 export function patchPackageJson(
   cwd: string,
   patch: IPackagePatch,
@@ -63,7 +77,11 @@ export function patchPackageJson(
     (count, changes) => count + Object.keys(changes.added).length,
     0,
   );
-  if (addedCount + addedOverrides.length > 0 && !isDryRun) {
+  const changedVersions = changeVersions(
+    isDryRun ? structuredClone(pkg) : pkg,
+    patch.versionChanges,
+  );
+  if (addedCount + addedOverrides.length + changedVersions.length > 0 && !isDryRun) {
     pkg.scripts = { ...scripts, ...scriptChanges.added };
     if (Object.keys(depChanges.added).length)
       pkg.dependencies = { ...dependencies, ...depChanges.added };
@@ -76,6 +94,7 @@ export function patchPackageJson(
 
   return {
     addedOverrides,
+    changedVersions,
     keptScripts: scriptChanges.kept,
     addedScripts: Object.keys(scriptChanges.added),
     keptDependencies: [...depChanges.kept, ...devDepChanges.kept],
