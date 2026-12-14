@@ -1,6 +1,6 @@
 ---
-description: Set up the NAIC toolkit (commit-sheriff, ESLint/Prettier, Claude playbook, MCP, AI review, Vitest) in this project
-argument-hint: "[--only=commit-sheriff,mcp] [--project=KEY] [--modules=A,B] [--dry-run]"
+description: Install the NAIC team npm packages (commit-sheriff, servios, everyday-helper, tanstack-cacher, ESLint plugins and more) in this project
+argument-hint: "[--only=commit-sheriff,lint,team-libs] [--project=KEY] [--modules=A,B] [--dry-run]"
 allowed-tools: Bash(npx @naic/setup:*), Bash(git status:*), Read
 ---
 

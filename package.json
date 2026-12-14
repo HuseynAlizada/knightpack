@@ -1,12 +1,16 @@
 {
   "name": "naic-toolkit",
   "private": true,
-  "description": "NAIC team toolkit: one command to set up commit-sheriff, Claude playbook, MCP and AI review in a project",
-  "workspaces": ["packages/*"],
+  "description": "NAIC team toolkit: installs the team's own npm packages (commit-sheriff, servios, everyday-helper, tanstack-cacher, proxy-bridge, syncraft, proofix, mhlang, ESLint plugins) into a project",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "build": "npm run build -w @naic/setup",
     "type-check": "npm run type-check -w @naic/setup",
     "setup:local": "node packages/setup/dist/cli.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

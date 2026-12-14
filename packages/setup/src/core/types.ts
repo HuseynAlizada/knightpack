@@ -1,5 +1,4 @@
-export type TModuleId =
-  'commit-sheriff' | 'lint' | 'claude-playbook' | 'mcp' | 'ai-review' | 'vitest';
+export type TModuleId = 'commit-sheriff' | 'lint' | 'team-libs';
 
 export type TTier = 'core' | 'optional';
 
@@ -76,6 +75,7 @@ export interface IModulePlan {
   backups: string[];
   commands: ICommand[];
   scripts: Record<string, string>;
+  dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
 }
 

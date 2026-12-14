@@ -40,7 +40,9 @@ export function formatPackageReport(packageReport: IPackagePatchReport) {
     packageReport.keptScripts.length &&
       `scripts kept as they were: ${packageReport.keptScripts.join(', ')}`,
     packageReport.addedDependencies.length &&
-      `devDependencies added: ${packageReport.addedDependencies.join(', ')}`,
+      `dependencies added: ${packageReport.addedDependencies.join(', ')}`,
+    packageReport.addedDevDependencies.length &&
+      `devDependencies added: ${packageReport.addedDevDependencies.join(', ')}`,
     packageReport.keptDependencies.length &&
       `versions kept: ${packageReport.keptDependencies.join(', ')}`,
   ];

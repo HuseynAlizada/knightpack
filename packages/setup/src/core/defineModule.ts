@@ -7,6 +7,7 @@ export function emptyPlan(): IModulePlan {
     backups: [],
     commands: [],
     scripts: {},
+    dependencies: {},
     devDependencies: {},
   };
 }

@@ -1,12 +1,25 @@
 # naic-toolkit
 
-NAIC frontend komandası üçün vahid toolkit. Bir əmrlə istənilən proyektə commit qaydalarını,
-lint/format ayarlarını, Claude Code playbook-unu, MCP serverlərini, AI review job-unu və test
-mühitini quraşdırır.
+NAIC komandasının öz yazdığı npm paketlərini istənilən proyektə bir əmrlə quraşdırır.
 
 ```bash
 npx @naic/setup
 ```
+
+## Paketlər
+
+| Paket | Hissə | Harada | Nə üçün | Şərt | Müəllif |
+|---|---|---|---|---|---|
+| [`commit-sheriff`](https://www.npmjs.com/package/commit-sheriff) | `commit-sheriff`, `lint` (CORE) | devDependencies | branch və commit yoxlaması, ESLint + Prettier | — | huseyn01 |
+| [`servios`](https://www.npmjs.com/package/servios) | `team-libs` | dependencies | API client, provider-lər, caching | `react` | hesenv07, hhasanli |
+| [`everyday-helper`](https://www.npmjs.com/package/everyday-helper) | `team-libs` | dependencies | React hook-ları və helper-lər | `react` | hhasanli, hesenv07 |
+| [`tanstack-cacher`](https://www.npmjs.com/package/tanstack-cacher) | `team-libs` | dependencies | TanStack Query cache helper-ləri | `@tanstack/react-query` | hhasanli, sahira23 |
+| [`proxy-bridge`](https://www.npmjs.com/package/proxy-bridge) | `team-libs` | dependencies | Next.js token proxy, httpOnly cookie | `next` | themirzaliyev |
+| [`syncraft`](https://www.npmjs.com/package/syncraft) | `team-libs` | dependencies | tab-lar arasında sinxron state | `react` | hesenv07 |
+| [`proofix`](https://www.npmjs.com/package/proofix) | `team-libs` | dependencies | Zod validatorları: ad, parol, IBAN, IP | `zod` | hesenv07 |
+| [`mhlang`](https://www.npmjs.com/package/mhlang) | `team-libs` | dependencies | React və Next.js üçün type-safe i18n | `react` | mhmmdhsynv |
+| [`eslint-plugin-sort-by-length`](https://www.npmjs.com/package/eslint-plugin-sort-by-length) | `team-libs` | devDependencies | import, prop, field sıralaması uzunluğa görə | — | tamerlan93 |
+| [`eslint-plugin-code-conventions`](https://www.npmjs.com/package/eslint-plugin-code-conventions) | `team-libs` | devDependencies | handler/boolean adları, `import type`, fayl strukturu | — | tamerlan93 |
 
 ## Quraşdırma
 
@@ -19,24 +32,25 @@ npx @naic/setup
 CLI belə işləyir:
 
 1. Proyekti skan edir və hər hissə üçün `✔ installed` / `◐ partial` / `✖ missing` göstərir.
-2. CORE hissələr həmişə quraşdırılır.
-3. OPTIONAL hissələri checkbox siyahısı kimi soruşur. Proyektdə artıq olanlar əvvəlcədən işarələnir.
+2. CORE hissələr (`commit-sheriff`, `lint`) həmişə quraşdırılır.
+3. `team-libs`-də paketləri checkbox siyahısından seçirsiniz. Proyektə uyğun olanlar əvvəlcədən
+   işarəlidir.
 4. Mövcud fərqli fayl üçün soruşur:
    - **merge**: yalnız JSON fayllarda işləyir. Sizin dəyərləriniz qalır, çatışmayan key-lər əlavə olunur.
    - **skip**: fayl olduğu kimi qalır.
    - **overwrite**: fayl əvəz olunur, köhnəsi saxlanılır.
-5. `package.json`-a çatışmayan script və devDependency-ləri əlavə edir. Mövcud olanlara toxunmur.
+5. `package.json`-a çatışmayan paketləri və script-ləri əlavə edir. Mövcud olanlara toxunmur.
 6. `npm install` və lazımi post-install əmrlərini işə salır.
 
-Əvəz olunan, merge olunan və ya üzərinə blok əlavə olunan hər fayl əvvəlcə
-`.naic-backup/<tarix>/` qovluğuna kopyalanır. Bu qovluq `.gitignore`-a avtomatik əlavə olunur.
+Əvəz olunan və ya merge olunan hər fayl əvvəlcə `.naic-backup/<tarix>/` qovluğuna kopyalanır. Bu
+qovluq `.gitignore`-a avtomatik əlavə olunur.
 
 ### Flag-lar
 
 | Flag | Nə edir |
 |---|---|
-| `--yes` | Heç nə soruşmur. CORE hissələr və proyektdə artıq olan OPTIONAL hissələr quraşdırılır. Konfliktdə `skip` seçilir. |
-| `--only=commit-sheriff,mcp` | Yalnız sadalanan hissələri quraşdırır. |
+| `--yes` | Heç nə soruşmur. CORE hissələr və proyektdə artıq olan hissələr quraşdırılır. Konfliktdə `skip` seçilir. |
+| `--only=team-libs` | Yalnız sadalanan hissələri quraşdırır: `commit-sheriff`, `lint`, `team-libs`. |
 | `--project=ECISP` | `.commitsheriffrc.json` üçün Jira project key. |
 | `--modules=PRO,AUTH` | Branch və commit üçün modul siyahısı (`useModules: true` edir). |
 | `--on-conflict=skip\|merge\|overwrite` | Sualsız rejimdə konfliktlər üçün seçim. |
@@ -49,106 +63,54 @@ Nümunələr:
 ```bash
 npx @naic/setup --dry-run
 npx @naic/setup --yes --only=commit-sheriff --project=ECISP --modules=PRO,AUTH,PRS
-npx @naic/setup --yes --only=mcp,ai-review --on-conflict=merge
+npx @naic/setup --yes --only=team-libs
 ```
 
 ## Hissələr
 
-| ID | Səviyyə | Nə quraşdırır | Mənbə |
-|---|---|---|---|
-| `commit-sheriff` | CORE | `.husky/pre-commit`, `.husky/commit-msg`, `.commitsheriffrc.json`, `husky` + `commit-sheriff`, `prepare: husky` | npm-dəki [`commit-sheriff`](https://www.npmjs.com/package/commit-sheriff) |
-| `lint` | CORE | `npx commit-sheriff add-eslint`: `eslint.config.mjs`, `eslint.config.commit-sheriff.mjs`, `.prettierrc.js`, lint-staged bloku | `commit-sheriff` |
-| `claude-playbook` | CORE | `.claude/` rules, skills, agents, `settings.json`; yoxdursa `CLAUDE.md` | `@naic/claude-playbook` |
-| `mcp` | OPTIONAL | `.mcp.json`: Jira, GitLab, Slack | `@naic/mcp-config` |
-| `ai-review` | OPTIONAL | `.gitlab-ci.yml`-ə `naic-ai-review` job-u | `@naic/ci-review` |
-| `vitest` | OPTIONAL | `vitest.config.ts`, `tests/setup.ts`, `mock/server.ts`, `mock/handlers.ts`, test devDependencies | `@naic/setup/templates/vitest` |
+### commit-sheriff (CORE)
 
-### commit-sheriff
+`.husky/pre-commit`, `.husky/commit-msg`, `.commitsheriffrc.json`, `husky` + `commit-sheriff`
+devDependency-ləri və `prepare: husky` script-i.
 
 Hook-lar quraşdırılmış `commit-sheriff` paketinin `templates/` qovluğundan götürülür. Hook
-şablonunu yeniləmək üçün `commit-sheriff`-in yeni versiyası buraxılır, toolkit isə avtomatik
-ən son versiyanı götürür.
+şablonunu yeniləmək üçün `commit-sheriff`-in yeni versiyası buraxılır, toolkit isə avtomatik ən
+son versiyanı götürür.
 
-Proyektə məxsus dəyişiklikləri olan hook-lar (məsələn, vms-admin-də yalnız stage olunmuş test
-fayllarının işlədilməsi) konflikt kimi göstərilir. Default seçim `skip`-dir.
+Proyektə məxsus dəyişiklikləri olan hook-lar konflikt kimi göstərilir. Default seçim `skip`-dir.
 
-### lint
+### lint (CORE)
 
-`commit-sheriff add-eslint` `eslint.config.mjs`, `.prettierrc.js` və lint-staged blokunu həmişə
-üzərinə yazır. Ona görə proyektdə artıq ESLint və ya Prettier config-i varsa, toolkit əvvəlcə
-soruşur. `--yes` rejimində yalnız `--on-conflict=overwrite` verilibsə işə düşür.
+`npx commit-sheriff add-eslint` işə düşür: `eslint.config.mjs`, `eslint.config.commit-sheriff.mjs`,
+`.prettierrc.js` və lint-staged bloku.
+
+`add-eslint` bu faylları həmişə üzərinə yazır. Ona görə proyektdə artıq ESLint və ya Prettier
+config-i varsa, toolkit əvvəlcə soruşur. `--yes` rejimində yalnız `--on-conflict=overwrite`
+verilibsə işə düşür.
 
 Köhnə `.eslintrc.*` faylları silinmir. ESLint 9 `eslint.config.mjs` olanda onları nəzərə almır,
 bunu CLI "Next steps" bölməsində göstərir.
 
-### claude-playbook
+### team-libs
 
-İki profil var:
+- **Şərt:** proyektdə şərtdəki paket yoxdursa, kitabxana təklif olunmur. Məsələn, `proxy-bridge`
+  yalnız Next.js-də, `proofix` yalnız `zod` olan proyektdə.
+- **Köhnə versiya:** proyektdə paket artıq varsa, versiyası dəyişdirilmir. Fərq "versions kept"
+  sətrində göstərilir.
+- **mhlang:** quraşdırılandan sonra `npx mhlang init` ilə i18n strukturu yaradılır.
+- **ESLint plugin-ləri:** `eslint.config.naic.mjs` yaradılır (hər plugin-in `flat/recommended`
+  config-i). Onu `eslint.config.mjs`-ə əllə qoşursunuz:
 
-- `base`: ümumi rule-lar (`general`, `code-style`, `types`, `security`, `testing`,
-  `processes`, `git-workflow`, `jira`), 7 agent, git/jira/review skill-ləri və `settings.json`.
-- `ecis-react`: antd + styled-components stack-i üçün `api-layer`, `styling`, `dates`, `state`,
-  `components` rule-ları və `api`, `component`, `translate` skill-ləri. Proyektdə `antd` və
-  `styled-components` varsa avtomatik seçilir.
+  ```js
+  import naicConventions from './eslint.config.naic.mjs';
 
-Şablonlar ECIS/vms-admin-in `.claude/` qovluğundan götürülüb. `git-workflow.md` və `jira.md`
-commit-sheriff formatına uyğun yenidən yazılıb.
+  export default [...yourConfigs, ...naicConventions];
+  ```
 
-Bəzi rule-larda nümunə kimi hələ də ECIS yolları qalıb, məsələn `code-style.md`-dəki
-`~/packages` və `~/app` import qrupları. Bunları komanda ilə birlikdə yoxlamaq lazımdır.
-
-Proyektin öz rule-ları `.claude/rules/local/` qovluğunda saxlanmalıdır, toolkit ora heç vaxt
-yazmır. `settings.json` merge olunanda `permissions.allow` və `deny` siyahıları birləşdirilir.
-Quraşdırılmış versiya `.claude/naic-playbook.json` faylına yazılır.
-
-### mcp
-
-Hər server `.mcp.json`-a yazılır:
-
-- **Jira:** `https://mcp.atlassian.com/v1/mcp` (OAuth)
-- **GitLab:** `@zereight/mcp-gitlab`. Token `${GITLAB_PERSONAL_ACCESS_TOKEN}` env dəyişənindən
-  oxunur, faylda saxlanmır. API URL default olaraq `git remote`-dan götürülür.
-- **Slack:** `https://mcp.slack.com/mcp` (OAuth)
-
-> Server URL-ləri və GitLab MCP paketi komanda tərəfindən təsdiqlənməyib. İstifadədən əvvəl
-> `packages/mcp-config/templates/servers.json`-u yoxlayın.
-
-### ai-review
-
-`.gitlab-ci.yml`-in sonuna `naic-ai-review` job-u əlavə olunur. Job yalnız merge request
-pipeline-larında, `.pre` stage-də işləyir və `allow_failure: true`-dur.
-
-Job `npx -y @naic/ci-review` əmrini işə salır. Bu skript:
-
-1. `git diff base...HEAD` götürür (200 KB-a qədər).
-2. Diff-i Claude Code-a (`claude -p`) verir. Prompt kimi proyektin
-   `.claude/agents/code-reviewer.md` faylından istifadə olunur.
-3. Nəticəni MR-a qeyd (note) kimi yazır.
-
-GitLab CI/CD variables (masked):
-
-| Dəyişən | Məcburi | Qeyd |
-|---|---|---|
-| `ANTHROPIC_API_KEY` | bəli | |
-| `GITLAB_REVIEW_TOKEN` | bəli | `api` scope, MR-a note yazmaq üçün |
-| `CLAUDE_REVIEW_MODEL` | xeyr | boş qalsa CLI-ın default modeli istifadə olunur |
-
-> Proyektlər ortaq pipeline-ları `include` edir (`infra/pipelines`, `devops/pipeline-frontend`).
-> Bu pipeline-ların merge request pipeline-ı ilə necə işlədiyi yoxlanmayıb, ona görə ilk
-> quraşdırmanı bir proyektdə sınayın.
-
-### vitest
-
-- **Vitest artıq qurulubsa** (`vitest` dependency var): config və setup fayllarına toxunulmur.
-  Yalnız çatışmayan test paketləri və `test` / `test:run` script-ləri əlavə olunur. Səbəb:
-  `vitest.config.ts` yaradılsa, Vitest `vite.config` içindəki `test:` blokunun əvəzinə onu
-  götürəcəkdi.
-- **Vite proyektlərində:** `vitest.config.ts` `vite.config`-i `mergeConfig` ilə genişləndirir.
-  Bu, `vite.config` obyekt export etdikdə işləyir.
-- **Next.js və digər proyektlərdə:** `@vitejs/plugin-react` və `vite-tsconfig-paths` ilə ayrıca
-  config yaradılır.
-- **`vitest` `~4.0.6`-ya bağlanıb:** npm 10.9 `vitest@4.1+`-ı quraşdırarkən çökür
-  (`Cannot read properties of null (reading 'edgesOut')`). npm 11-də bu problem yoxdur.
+  Avtomatik qoşulmur, çünki `lint` hissəsi (`commit-sheriff add-eslint`) `eslint.config.mjs`-i
+  yenidən yazır.
+- **Versiyalar** `packages/setup/src/modules/teamLibs.ts`-dəki `TEAM_LIBS` siyahısındadır. Yeni
+  versiya çıxanda orada yeniləyin.
 
 ## Məlum problemlər (commit-sheriff 3.0.1)
 
@@ -180,16 +142,12 @@ hissələrin quraşdırılacağını sizdən soruşur.
 packages/
   setup/            @naic/setup — CLI (npx @naic/setup)
     src/core/       kontekst, fayl konfliktləri, package.json patch, merge
-    src/modules/    hər hissə ayrıca modul + registry.ts
-    templates/      vitest şablonları
-  claude-playbook/  @naic/claude-playbook — .claude/ şablonları (base, ecis-react)
-  mcp-config/       @naic/mcp-config — MCP server şablonları
-  ci-review/        @naic/ci-review — GitLab CI job şablonu + review skripti
+    src/modules/    commitSheriff.ts, lint.ts, teamLibs.ts, registry.ts
 .claude-plugin/     plugin.json, marketplace.json
 commands/setup.md   /naic:setup
 ```
 
-commit-sheriff bu repoda deyil, npm-dəki paketdən istifadə olunur.
+Paketlərin kodu bu repoda deyil, hər biri öz reposundadır və npm-dən quraşdırılır.
 
 ## Development
 
@@ -200,58 +158,28 @@ npm run type-check
 node packages/setup/dist/cli.js --cwd=/path/to/test-project --dry-run
 ```
 
-## Yeni hissə əlavə etmək
+## Yeni paket əlavə etmək
 
-1. Şablonlar başqa proyektlərdə də lazımdırsa, `packages/<ad>/` altında yeni paket yaradın:
-   `package.json` (`"files": ["templates"]`) və `templates/` qovluğu. Sonra paketi
-   `packages/setup/package.json`-a dependency kimi əlavə edin.
-2. `packages/setup/src/modules/<ad>.ts` faylını yaradın:
+Komandanın yeni npm paketi `packages/setup/src/modules/teamLibs.ts`-dəki `TEAM_LIBS` siyahısına
+əlavə olunur:
 
-   ```ts
-   export default defineModule<TAnswer>({
-     id: 'my-part',
-     tier: 'optional',
-     label: 'My part',
-     hint: 'bir sətirlik izah',
-     detect(ctx) { return 'missing'; },
-     async ask(ctx, io) { },
-     plan(ctx, answer) {
-       const plan = emptyPlan();
-       plan.files.push({ path: 'x.json', kind: 'json', content: '...' });
-       return plan;
-     },
-   });
-   ```
+```ts
+{
+  name: 'my-package',
+  kind: 'dependency',          // və ya 'eslint-plugin' (devDependencies-ə gedir)
+  version: '^1.0.0',
+  requires: 'react',           // bu paket proyektdə yoxdursa təklif olunmur; null — həmişə
+  hint: 'bir sətirlik izah (müəllif)',
+  note: 'quraşdırmadan sonra göstəriləcək addım', // məcburi deyil
+},
+```
 
-   - `detect`: `installed`, `partial` və ya `missing` qaytarır. OPTIONAL hissələrin əvvəlcədən
-     işarələnməsi buna əsaslanır.
-   - `ask` (məcburi deyil): yalnız `io.isInteractive` olanda sual verir. `--yes` rejimində
-     default dəyərləri qaytarmalıdır.
-   - `plan`: aşağıdakıları qaytarır:
-     - `files`: `json` (merge mümkündür), `text` və ya `append` (marker yoxdursa blok əlavə olunur)
-     - `scripts`, `devDependencies`: yalnız çatışmayanlar əlavə olunur
-     - `commands`: `npm install`-dan sonra işləyir
-     - `backups`: əmrlərdən əvvəl kopyalanacaq fayllar
-     - `notes`: istifadəçiyə "Next steps" kimi göstərilir
-3. Modulu `src/modules/registry.ts`-dəki `MODULES` siyahısına əlavə edin.
-4. `TModuleId` tipinə yeni id-ni əlavə edin (`src/core/types.ts`).
-5. Bu README-dəki "Hissələr" cədvəlini yeniləyin.
-
-## v2 (hələ yoxdur)
-
-- `@naic/tsconfig`: ortaq TypeScript ayarları. `strict` artıq bütün proyektlərdə açıqdır.
-- `.editorconfig`, `.nvmrc`: Node versiyası DevOps ilə razılaşdırılandan sonra.
-- `.vscode/`, `ONBOARDING.md`.
+Sonra bu README-dəki "Paketlər" cədvəlini yeniləyin.
 
 ## Yayım
 
-Paketlər hələ npm-ə publish olunmayıb. Publish etməzdən əvvəl bunlar razılaşdırılmalıdır:
+`@naic/setup` hələ npm-ə publish olunmayıb. Publish etməzdən əvvəl bunlar razılaşdırılmalıdır:
 
 - `@naic` scope-u kimə məxsusdur?
 - Hansı registry istifadə olunacaq (npmjs.com və ya daxili GitLab registry)?
 - Publish hüququ kimdə olacaq?
-
-Paketlər bu ardıcıllıqla publish olunmalıdır:
-
-1. `@naic/claude-playbook`, `@naic/mcp-config`, `@naic/ci-review`
-2. `@naic/setup` (əvvəlki üç paketdən asılıdır)

@@ -1,6 +1,7 @@
 import { intro, isCancel, log, multiselect, note, outro } from '@clack/prompts';
 
 import { MODULES } from './modules/registry.js';
+import { emptyPlan } from './core/defineModule.js';
 import { loadProjectContext } from './core/context.js';
 import { patchPackageJson } from './core/packageJson.js';
 import { formatCommand, runCommand } from './core/exec.js';
@@ -51,13 +52,14 @@ function combinePlans(plans: IModulePlan[]): IModulePlan {
       backups: [...new Set([...combined.backups, ...plan.backups])],
       commands: [...combined.commands, ...plan.commands],
       scripts: { ...combined.scripts, ...plan.scripts },
+      dependencies: { ...combined.dependencies, ...plan.dependencies },
       devDependencies: { ...combined.devDependencies, ...plan.devDependencies },
       files: [
         ...combined.files,
         ...plan.files.filter((op) => !seenPaths.has(op.path) && Boolean(seenPaths.add(op.path))),
       ],
     }),
-    { notes: [], files: [], backups: [], commands: [], scripts: {}, devDependencies: {} },
+    emptyPlan(),
   );
 }
 
@@ -122,7 +124,8 @@ export async function runSetup(cwd: string, options: ISetupOptions) {
     options.dryRun ? 'package.json (would change)' : 'package.json',
   );
 
-  const hasNewDependencies = packageReport.addedDependencies.length > 0;
+  const hasNewDependencies =
+    packageReport.addedDependencies.length + packageReport.addedDevDependencies.length > 0;
   const pendingCommands = [
     ...(hasNewDependencies ? ['npm install'] : []),
     ...plan.commands.map(formatCommand),

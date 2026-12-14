@@ -1,8 +1,0 @@
-{
-  "name": "@naic/mcp-config",
-  "version": "0.1.0",
-  "description": "NAIC shared .mcp.json servers (Jira, GitLab, Slack)",
-  "license": "UNLICENSED",
-  "files": ["templates"],
-  "publishConfig": { "access": "restricted" }
-}

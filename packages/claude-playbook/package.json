@@ -1,8 +1,0 @@
-{
-  "name": "@naic/claude-playbook",
-  "version": "0.1.0",
-  "description": "NAIC shared Claude Code playbook: rules, skills, agents and settings",
-  "license": "UNLICENSED",
-  "files": ["templates"],
-  "publishConfig": { "access": "restricted" }
-}

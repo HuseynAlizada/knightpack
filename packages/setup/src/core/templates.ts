@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 
@@ -13,8 +12,4 @@ export function getPackageVersion(packageName: string) {
     version: string;
   };
   return manifest.version;
-}
-
-export function getOwnTemplatesDir() {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'templates');
 }
