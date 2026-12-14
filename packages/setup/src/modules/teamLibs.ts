@@ -2,18 +2,22 @@ import { isCancel, multiselect } from '@clack/prompts';
 
 import { defineModule, emptyPlan } from '../core/defineModule.js';
 
-import type { IProjectContext } from '../core/types.js';
+import type { TFramework, IProjectContext } from '../core/types.js';
 
 type TLibKind = 'dependency' | 'eslint-plugin';
+
+type TLibScope = 'React' | 'Next' | 'React/Next' | 'any';
 
 interface ITeamLib {
   name: string;
   hint: string;
   kind: TLibKind;
+  scope: TLibScope;
   version: string;
   requires: string | null;
   note?: string;
   configImport?: string;
+  recommendedFor?: TFramework;
 }
 
 interface ITeamLibsAnswer {
@@ -26,13 +30,15 @@ const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
 const TEAM_LIBS: ITeamLib[] = [
   {
     name: 'servios',
+    scope: 'React',
     kind: 'dependency',
     version: '^1.0.23',
-    requires: 'react',
+    requires: 'react-router-dom',
     hint: 'API client, providers, caching (hesenv07, hhasanli)',
   },
   {
     name: 'everyday-helper',
+    scope: 'React/Next',
     kind: 'dependency',
     version: '^1.6.1',
     requires: 'react',
@@ -40,6 +46,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'tanstack-cacher',
+    scope: 'React/Next',
     kind: 'dependency',
     version: '^1.7.0',
     requires: '@tanstack/react-query',
@@ -47,13 +54,16 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'proxy-bridge',
+    scope: 'Next',
     kind: 'dependency',
     version: '^1.1.0',
     requires: 'next',
+    recommendedFor: 'next',
     hint: 'Next.js token proxy with httpOnly cookies (Samir Mirzəliyev)',
   },
   {
     name: 'syncraft',
+    scope: 'React/Next',
     kind: 'dependency',
     version: '^0.1.2',
     requires: 'react',
@@ -61,6 +71,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'proofix',
+    scope: 'any',
     kind: 'dependency',
     version: '^0.1.2',
     requires: 'zod',
@@ -68,6 +79,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'mhlang',
+    scope: 'React/Next',
     kind: 'dependency',
     version: '^0.4.1',
     requires: 'react',
@@ -76,6 +88,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'eslint-plugin-sort-by-length',
+    scope: 'any',
     kind: 'eslint-plugin',
     version: '^0.1.0',
     requires: null,
@@ -84,6 +97,7 @@ const TEAM_LIBS: ITeamLib[] = [
   },
   {
     name: 'eslint-plugin-code-conventions',
+    scope: 'any',
     kind: 'eslint-plugin',
     version: '^0.1.1',
     requires: null,
@@ -96,6 +110,10 @@ function getApplicableLibs(ctx: IProjectContext) {
   return TEAM_LIBS.filter((lib) => lib.requires === null || lib.requires in ctx.deps);
 }
 
+function getOptionHint(lib: ITeamLib) {
+  return lib.scope === 'any' ? lib.hint : `[${lib.scope}] ${lib.hint}`;
+}
+
 function getEslintConfigText(plugins: ITeamLib[]) {
   const imports = plugins.map((lib) => `import ${lib.configImport} from '${lib.name}';`);
   const configs = plugins.map((lib) => `  ${lib.configImport}.configs['flat/recommended'],`);
@@ -104,7 +122,12 @@ function getEslintConfigText(plugins: ITeamLib[]) {
 
 function getDefaultNames(ctx: IProjectContext, applicableLibs: ITeamLib[]) {
   return applicableLibs
-    .filter((lib) => lib.kind === 'eslint-plugin' || lib.name in ctx.deps)
+    .filter(
+      (lib) =>
+        lib.kind === 'eslint-plugin' ||
+        lib.name in ctx.deps ||
+        lib.recommendedFor === ctx.framework,
+    )
     .map((lib) => lib.name);
 }
 
@@ -118,7 +141,11 @@ async function askTeamLibs(ctx: IProjectContext, io: { isInteractive: boolean })
     message: 'Which team packages?',
     required: false,
     initialValues: getDefaultNames(ctx, applicableLibs),
-    options: applicableLibs.map((lib) => ({ value: lib.name, label: lib.name, hint: lib.hint })),
+    options: applicableLibs.map((lib) => ({
+      value: lib.name,
+      label: lib.name,
+      hint: getOptionHint(lib),
+    })),
   });
   if (isCancel(libNames)) throw new Error('Cancelled');
   return { libNames };

@@ -11,7 +11,7 @@ npx @naic/setup
 | Paket | Hissə | Harada | Nə üçün | Şərt | Müəllif |
 |---|---|---|---|---|---|
 | [`commit-sheriff`](https://www.npmjs.com/package/commit-sheriff) | `commit-sheriff`, `lint` (CORE) | devDependencies | branch və commit yoxlaması, ESLint + Prettier | — | huseyn01 |
-| [`servios`](https://www.npmjs.com/package/servios) | `team-libs` | dependencies | API client, provider-lər, caching | `react` | hesenv07, hhasanli |
+| [`servios`](https://www.npmjs.com/package/servios) | `team-libs` | dependencies | API client, provider-lər, caching | `react-router-dom` (yalnız React, Next-də yox) | hesenv07, hhasanli |
 | [`everyday-helper`](https://www.npmjs.com/package/everyday-helper) | `team-libs` | dependencies | React hook-ları və helper-lər | `react` | hhasanli, hesenv07 |
 | [`tanstack-cacher`](https://www.npmjs.com/package/tanstack-cacher) | `team-libs` | dependencies | TanStack Query cache helper-ləri | `@tanstack/react-query` | hhasanli, sahira23 |
 | [`proxy-bridge`](https://www.npmjs.com/package/proxy-bridge) | `team-libs` | dependencies | Next.js token proxy, httpOnly cookie | `next` | themirzaliyev |
@@ -104,9 +104,12 @@ bunu CLI "Next steps" bölməsində göstərir.
 ### team-libs
 
 - **Şərt:** proyektdə şərtdəki paket yoxdursa, kitabxana təklif olunmur. Məsələn, `proxy-bridge`
-  yalnız Next.js-də, `proofix` yalnız `zod` olan proyektdə.
-- **Default seçim:** ESLint plugin-ləri və proyektdə artıq olan paketlər. `--yes` rejimində də
-  yalnız bunlar quraşdırılır, yeni kitabxanalar interaktiv rejimdə seçilir.
+  yalnız Next.js-də, `servios` yalnız `react-router-dom` olan React proyektində (Next-də yox),
+  `proofix` yalnız `zod` olan proyektdə.
+- **Etiket:** siyahıda hər paketin yanında `[React]`, `[Next]` və ya `[React/Next]` yazılır.
+- **Default seçim:** ESLint plugin-ləri, proyektdə artıq olan paketlər və Next proyektində
+  `proxy-bridge`. `--yes` rejimində də yalnız bunlar quraşdırılır, qalanları interaktiv rejimdə
+  seçilir.
 - **Köhnə versiya:** proyektdə paket artıq varsa, versiyası dəyişdirilmir. Fərq "versions kept"
   sətrində göstərilir.
 - **mhlang:** quraşdırılandan sonra `npx mhlang init` ilə i18n strukturu yaradılır.
