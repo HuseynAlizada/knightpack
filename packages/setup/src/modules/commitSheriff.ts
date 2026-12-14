@@ -82,7 +82,7 @@ async function askSheriffConfig(ctx: IProjectContext, io: IModuleIo): Promise<IS
 
   const rawModules = unwrap(
     await text({
-      message: 'Modules (comma separated)',
+      message: 'Modules (comma separated, empty = any uppercase module)',
       initialValue: fallback.modules.join(', '),
     }),
   );

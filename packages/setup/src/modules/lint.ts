@@ -86,6 +86,11 @@ export default defineModule<ILintAnswer>({
     };
 
     const legacyFiles = answer.existingFiles.filter((fileName) => fileName.startsWith('.eslintrc'));
+    if (answer.existingFiles.includes('eslint.config.js')) {
+      plan.notes.push(
+        'eslint.config.js exists: ESLint reads it before eslint.config.mjs, so the commit-sheriff config is ignored. Move your rules into eslint.config.mjs and delete eslint.config.js (it is in the backup).',
+      );
+    }
     if (legacyFiles.length) {
       plan.notes.push(
         `Legacy ${legacyFiles.join(', ')} found: ESLint 9 ignores it once eslint.config.mjs exists. Delete it after checking.`,

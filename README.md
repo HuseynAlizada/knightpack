@@ -123,6 +123,10 @@ Bu problemlər toolkit-də deyil, `commit-sheriff` paketindədir və orada düz�
    `@vitest/eslint-plugin@1.6+` TypeScript 6 istəyir, `@typescript-eslint` isə `<6.1`. Nəticədə
    TypeScript 5 olan proyektdə sonrakı adi `npm install` `ERESOLVE` ilə dayanır.
 3. **İlk commit-dən əvvəl branch adı yoxlanmır.** Hook bu halı "Detached HEAD" kimi görür.
+4. **`add-eslint` `eslint.config.mjs` yazır, amma mövcud `eslint.config.js`-ə toxunmur.** ESLint
+   `eslint.config.js`-i `.mjs`-dən əvvəl oxuyur, ona görə yeni config işləmir. Vite proyektlərində
+   bu fayl default olaraq var. Toolkit bu halda "Next steps"-də xəbərdarlıq edir: qaydaları
+   `eslint.config.mjs`-ə köçürüb `eslint.config.js`-i silin (köhnə nüsxə `.naic-backup/`-dadır).
 
 ## Claude Code plugin
 
