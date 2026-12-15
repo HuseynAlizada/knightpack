@@ -67,8 +67,9 @@ function validateProjectKey(value: string | undefined) {
 async function askSheriffConfig(ctx: IProjectContext, io: IModuleIo): Promise<ISheriffConfig> {
   const existing = ctx.sheriff;
   const flagModules = io.options.modules;
+  const knownProject = io.options.project ?? existing?.project;
   const fallback: ISheriffConfig = {
-    project: io.options.project ?? existing?.project ?? 'PROJ',
+    project: knownProject ?? 'PROJ',
     modules: flagModules ?? existing?.modules ?? [],
     useModules: flagModules ? flagModules.length > 0 : (existing?.useModules ?? false),
   };
@@ -77,7 +78,8 @@ async function askSheriffConfig(ctx: IProjectContext, io: IModuleIo): Promise<IS
   const project = unwrap(
     await text({
       message: 'Jira project key',
-      initialValue: fallback.project,
+      initialValue: knownProject,
+      placeholder: knownProject ? undefined : 'e.g. ECISP',
       validate: validateProjectKey,
     }),
   );
