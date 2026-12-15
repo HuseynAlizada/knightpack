@@ -1,15 +1,22 @@
 import path from 'node:path';
+import { renameSync, rmSync, writeFileSync } from 'node:fs';
 
 import { isCancel, select } from '@clack/prompts';
 
-import { getExistingFiles, isFile } from '../core/fsUtils.js';
+import { getExistingFiles, isFile, readText } from '../core/fsUtils.js';
+import { extendEslintExport } from '../core/eslintConfig.js';
 import { getPackageVersion } from '../core/templates.js';
 import { defineModule, emptyPlan } from '../core/defineModule.js';
 
 import type { IModuleIo, IProjectContext } from '../core/types.js';
 
 const SHERIFF_ESLINT_FILE = 'eslint.config.commit-sheriff.mjs';
-const OVERWRITTEN_FILES = ['eslint.config.mjs', SHERIFF_ESLINT_FILE, '.prettierrc.js'];
+const OVERWRITTEN_FILES = [
+  'eslint.config.mjs',
+  SHERIFF_ESLINT_FILE,
+  '.prettierrc.js',
+  '.prettierrc.cjs',
+];
 const LINT_CONFIG_FILES = [
   'eslint.config.js',
   'eslint.config.mjs',
@@ -28,12 +35,57 @@ const LINT_CONFIG_FILES = [
   'prettier.config.mjs',
 ];
 
+const SHADOWING_ESLINT_FILE = 'eslint.config.js';
+const SHERIFF_PRETTIER_FILE = '.prettierrc.js';
+const PRETTIER_FILE = '.prettierrc.cjs';
+
+const ESLINT_ENTRY_FILE = 'eslint.config.mjs';
+const PROJECT_SERVICE_MARKER = 'projectService: true';
+const PROJECT_SERVICE_ENTRY = `{
+    files: ['**/*.{ts,tsx,mts,cts}'],
+    languageOptions: {
+      parserOptions: { project: null, ${PROJECT_SERVICE_MARKER}, tsconfigRootDir: import.meta.dirname },
+    },
+  }`;
+
 const SUPPORTED_ESLINT = '^9';
+const SUPPORTED_TYPESCRIPT = '~6.0';
 const ESLINT_CORE_PACKAGES = ['eslint', '@eslint/js'];
 
 function getMajorVersion(range: string | undefined) {
   const majorMatch = range?.match(/\d+/);
   return majorMatch ? Number(majorMatch[0]) : null;
+}
+
+function renamePrettierConfig(cwd: string) {
+  const sheriffPrettierPath = path.join(cwd, SHERIFF_PRETTIER_FILE);
+  if (!isFile(sheriffPrettierPath)) return null;
+  renameSync(sheriffPrettierPath, path.join(cwd, PRETTIER_FILE));
+  return `${SHERIFF_PRETTIER_FILE} renamed to ${PRETTIER_FILE}`;
+}
+
+function removeShadowingEslintConfig(cwd: string) {
+  const shadowingPath = path.join(cwd, SHADOWING_ESLINT_FILE);
+  if (!isFile(shadowingPath)) return null;
+  rmSync(shadowingPath);
+  return `${SHADOWING_ESLINT_FILE} removed so ESLint reads eslint.config.mjs (the old file is in .naic-backup/; copy any rule you still need, e.g. react-refresh, into eslint.config.mjs)`;
+}
+
+function useTypescriptProjectService(cwd: string) {
+  const entryPath = path.join(cwd, ESLINT_ENTRY_FILE);
+  const entryText = readText(entryPath);
+  if (entryText === null || entryText.includes(PROJECT_SERVICE_MARKER)) return null;
+  writeFileSync(
+    entryPath,
+    extendEslintExport({
+      entryText,
+      importLine: '',
+      configName: 'sheriffConfig',
+      entryName: ESLINT_ENTRY_FILE,
+      extraEntries: [PROJECT_SERVICE_ENTRY],
+    }),
+  );
+  return `${ESLINT_ENTRY_FILE} reads TypeScript through the project service (works with tsconfig references)`;
 }
 
 interface ILintAnswer {
@@ -97,6 +149,12 @@ export default defineModule<ILintAnswer>({
       );
     }
     if (!('typescript' in ctx.deps)) plan.devDependencies.typescript = '^5';
+    if ((getMajorVersion(ctx.deps.typescript) ?? 0) > 6) {
+      plan.versionChanges.typescript = SUPPORTED_TYPESCRIPT;
+      plan.notes.push(
+        `typescript moved back to ${SUPPORTED_TYPESCRIPT}: typescript-eslint (used by the commit-sheriff preset) does not run on TypeScript 7 yet. TypeScript 6 builds the same code.`,
+      );
+    }
     plan.overrides['@vitest/eslint-plugin'] = { typescript: '$typescript' };
     plan.scripts = {
       lint: 'eslint .',
@@ -105,19 +163,32 @@ export default defineModule<ILintAnswer>({
     };
 
     const legacyFiles = answer.existingFiles.filter((fileName) => fileName.startsWith('.eslintrc'));
-    if (answer.existingFiles.includes('eslint.config.js')) {
-      plan.notes.push(
-        'eslint.config.js exists: ESLint reads it before eslint.config.mjs, so the commit-sheriff config is ignored. Move your rules into eslint.config.mjs and delete eslint.config.js (it is in the backup).',
-      );
+    plan.postSteps.push({
+      label: `rename ${SHERIFF_PRETTIER_FILE} to ${PRETTIER_FILE}`,
+      manualNote: `Rename ${SHERIFF_PRETTIER_FILE} to ${PRETTIER_FILE}: it works with and without "type": "module".`,
+      run: renamePrettierConfig,
+    });
+    plan.postSteps.push({
+      label: 'let ESLint find every tsconfig',
+      manualNote: `In ${ESLINT_ENTRY_FILE}, set parserOptions { projectService: true, tsconfigRootDir: import.meta.dirname } for TypeScript files; the preset's project: true fails on a tsconfig.json that only has references.`,
+      run: useTypescriptProjectService,
+    });
+    if (answer.existingFiles.includes(SHADOWING_ESLINT_FILE)) {
+      plan.postSteps.push({
+        label: `remove ${SHADOWING_ESLINT_FILE}`,
+        manualNote: `${SHADOWING_ESLINT_FILE} exists: ESLint reads it before eslint.config.mjs, so the commit-sheriff config is ignored. Move your rules into eslint.config.mjs and delete ${SHADOWING_ESLINT_FILE} (it is in the backup).`,
+        run: removeShadowingEslintConfig,
+      });
     }
     if (legacyFiles.length) {
       plan.notes.push(
         `Legacy ${legacyFiles.join(', ')} found: ESLint 9 ignores it once eslint.config.mjs exists. Delete it after checking.`,
       );
     }
-    if (ctx.pkg.type === 'module') {
+    const currentLintScript = ctx.pkg.scripts?.lint;
+    if (currentLintScript && !currentLintScript.includes('eslint')) {
       plan.notes.push(
-        'package.json has "type": "module": rename .prettierrc.js to .prettierrc.cjs, otherwise Prettier cannot load it.',
+        `The "lint" script runs "${currentLintScript}" and is kept. The team rules run through ESLint: "npm run lint:fix" and the pre-commit hook.`,
       );
     }
     if (ctx.framework === 'next')

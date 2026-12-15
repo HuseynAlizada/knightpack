@@ -8,7 +8,13 @@ import { formatCommand, runCommand } from './core/exec.js';
 import { applyFileOps, backupPaths } from './core/files.js';
 import { formatFileReports, formatPackageReport, formatStatus } from './report.js';
 
-import type { IModulePlan, IRegisteredModule, ISetupOptions, TDetectStatus } from './core/types.js';
+import type {
+  IPostStep,
+  IModulePlan,
+  ISetupOptions,
+  TDetectStatus,
+  IRegisteredModule,
+} from './core/types.js';
 
 interface IDetectedModule {
   hint: string;
@@ -50,6 +56,7 @@ function combinePlans(plans: IModulePlan[]): IModulePlan {
   return plans.reduce<IModulePlan>(
     (combined, plan) => ({
       notes: [...combined.notes, ...plan.notes],
+      postSteps: [...combined.postSteps, ...plan.postSteps],
       backups: [...new Set([...combined.backups, ...plan.backups])],
       commands: [...combined.commands, ...plan.commands],
       scripts: { ...combined.scripts, ...plan.scripts },
@@ -81,6 +88,23 @@ function runInstallSteps(cwd: string, plan: IModulePlan, hasNewDependencies: boo
     if (!runCommand(cwd, command)) failedSteps.push(formatCommand(command));
   }
   return failedSteps;
+}
+
+function runPostSteps(cwd: string, postSteps: IPostStep[]) {
+  const manualNotes: string[] = [];
+  for (const postStep of postSteps) {
+    log.step(postStep.label);
+    try {
+      const resultMessage = postStep.run(cwd);
+      log.info(resultMessage ?? 'nothing to do');
+    } catch (error) {
+      log.warn(
+        `${postStep.label} failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      manualNotes.push(postStep.manualNote);
+    }
+  }
+  return manualNotes;
 }
 
 export async function runSetup(cwd: string, options: ISetupOptions) {
@@ -141,12 +165,21 @@ export async function runSetup(cwd: string, options: ISetupOptions) {
     ...(hasNewDependencies ? ['npm install'] : []),
     ...plan.commands.map(formatCommand),
   ];
-  if (options.dryRun || !options.install) {
-    if (pendingCommands.length)
-      note(pendingCommands.join('\n'), options.dryRun ? 'Would run' : 'Run these yourself');
+  const postStepNotes = plan.postSteps.map(({ manualNote }) => manualNote);
+  if (options.dryRun) {
+    const plannedSteps = [...pendingCommands, ...plan.postSteps.map(({ label }) => label)];
+    if (plannedSteps.length) note(plannedSteps.join('\n'), 'Would run');
+  } else if (!options.install) {
+    if (pendingCommands.length) note(pendingCommands.join('\n'), 'Run these yourself');
+    plan.notes.push(...postStepNotes);
   } else {
     const failedSteps = runInstallSteps(cwd, plan, hasNewDependencies);
-    if (failedSteps.length) log.error(`Failed: ${failedSteps.join(', ')}`);
+    if (failedSteps.length) {
+      log.error(`Failed: ${failedSteps.join(', ')}`);
+      plan.notes.push(...postStepNotes);
+    } else {
+      plan.notes.push(...runPostSteps(cwd, plan.postSteps));
+    }
   }
 
   if (plan.notes.length) note(plan.notes.map((line) => `• ${line}`).join('\n'), 'Next steps');

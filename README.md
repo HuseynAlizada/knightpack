@@ -98,6 +98,29 @@ Ona görə lint quraşdırılanda proyektdəki `eslint` və `@eslint/js` 10-durs
 plugin-lər isə TypeScript 5. Sonrakı `npm install` `ERESOLVE` ilə dayanmasın deyə
 `package.json`-a `overrides` yazılır: `"@vitest/eslint-plugin": { "typescript": "$typescript" }`.
 
+**TypeScript 7:** `typescript-eslint` TypeScript 7-ni dəstəkləmir ("does not support TS 7.0"),
+ESLint ümumiyyətlə açılmır. Ən son Vite şablonu TypeScript 7 ilə gəlir. Ona görə proyektdəki
+`typescript` 7-dirsə, `~6.0`-a endirilir. TypeScript 6 eyni kodu build edir (`tsc -b`, `vite build`
+yoxlanılıb).
+
+**Quraşdırmadan sonra avtomatik addımlar** (`npm install` və `add-eslint` uğurlu olanda):
+
+- `.prettierrc.js` → `.prettierrc.cjs`: `.cjs` həm `"type": "module"` olan, həm də olmayan
+  proyektdə işləyir.
+- `eslint.config.mjs`-ə TypeScript faylları üçün `projectService: true` əlavə olunur. Preset-in
+  `project: true` ayarı Vite-in `tsconfig.json`-unda işləmir, çünki o fayl yalnız `references`
+  saxlayır ("file was not found in any of the provided project(s)").
+- Proyektdə `eslint.config.js` varsa, silinir, çünki ESLint onu `.mjs`-dən əvvəl oxuyur. Köhnə nüsxə
+  `.naic-backup/`-dadır. Lazım olan qaydaları, məsələn `react-refresh`, oradan `eslint.config.mjs`-ə
+  köçürün.
+
+`--dry-run` bu addımları "Would run" siyahısında göstərir. `--no-install` verilsə və ya install
+uğursuz olsa, onlar "Next steps"-də əl addımı kimi yazılır.
+
+Mövcud `lint` skripti saxlanılır. Məsələn, yeni Vite-də o, `oxlint`-dir. Komandanın qaydaları
+ESLint ilə `npm run lint:fix` və pre-commit hook vasitəsilə işləyir. Bu barədə "Next steps"-də qeyd
+göstərilir.
+
 Köhnə `.eslintrc.*` faylları silinmir. ESLint 9 `eslint.config.mjs` olanda onları nəzərə almır,
 bunu CLI "Next steps" bölməsində göstərir.
 
@@ -116,21 +139,25 @@ bunu CLI "Next steps" bölməsində göstərir.
   sətrində göstərilir.
 - **mhlang:** quraşdırılandan sonra `npx mhlang init` ilə i18n strukturu yaradılır.
 - **ESLint plugin-ləri:** `eslint.config.naic.mjs` yaradılır (hər plugin-in `flat/recommended`
-  config-i). Onu `eslint.config.mjs`-ə əllə qoşursunuz:
+  config-i). Quraşdırmadan sonra o, avtomatik olaraq ESLint config-inə qoşulur:
 
   ```js
   import naicConventions from './eslint.config.naic.mjs';
+  // ...
+  const projectConfig = [...];
 
-  export default [...yourConfigs, ...naicConventions];
+  export default [...[projectConfig].flat(), ...naicConventions];
   ```
 
-  Avtomatik qoşulmur, çünki `lint` hissəsi (`commit-sheriff add-eslint`) `eslint.config.mjs`-i
-  yenidən yazır.
+  Qoşulma `add-eslint`-dən sonra işləyir, ona görə üzərinə yazılmır. Hədəf fayl `eslint.config.js`,
+  o yoxdursa `eslint.config.mjs`-dir. Heç biri yoxdursa, `eslint.config.mjs` yaradılır. Fayl artıq
+  `eslint.config.naic.mjs`-i import edirsə, toxunulmur. Fayl `export default` ilə bitmirsə (məsələn,
+  `module.exports`), "Next steps"-də əl addımı göstərilir.
 - **ESLint 10:** hər iki plugin-in `peerDependencies`-i `eslint ^8.57 || ^9`-dur, amma ESLint 10-da
   da işləyir. Install `ERESOLVE` ilə dayanmasın deyə `package.json`-a `overrides` yazılır
-  (`"eslint": "$eslint"`). Proyektdə ESLint yoxdursa, `eslint@^9.0.0 || ^10.0.0` əlavə olunur.
+  (`"eslint": "$eslint"`). Proyektdə ESLint yoxdursa, `eslint@^9.0.0` əlavə olunur.
   Plugin-lərin peer aralığı `^10`-u əhatə edəndən sonra bu `overrides` silinə bilər.
-- **Versiyalar** `packages/setup/src/modules/teamLibs.ts`-dəki `TEAM_LIBS` siyahısındadır. Yeni
+- **Versiyalar** `packages/setup/src/modules/teamLibs.const.ts`-dəki `TEAM_LIBS` siyahısındadır. Yeni
   versiya çıxanda orada yeniləyin.
 
 ## Məlum problemlər (commit-sheriff 3.0.1)
@@ -139,7 +166,7 @@ Bu problemlər toolkit-də deyil, `commit-sheriff` paketindədir və orada düz�
 
 1. **`add-eslint` `.prettierrc.js` faylını `module.exports` ilə yazır.** `package.json`-da
    `"type": "module"` olan proyektlərdə (yeni Vite proyektlərində default belədir) Prettier və
-   lint-staged bu səbəbdən dayanır. Hələlik faylın adını `.prettierrc.cjs` etmək kifayətdir.
+   lint-staged bu səbəbdən dayanır. Toolkit faylın adını avtomatik `.prettierrc.cjs` edir.
 2. **`add-eslint` plugin-ləri versiyasız (`latest`) və `--legacy-peer-deps` ilə quraşdırır.**
    `@vitest/eslint-plugin@1.6+` TypeScript 6 istəyir, `@typescript-eslint` isə `<6.1`. Toolkit
    bunu `overrides` ilə keçir (yuxarıda "lint" bölməsinə baxın).
@@ -148,8 +175,12 @@ Bu problemlər toolkit-də deyil, `commit-sheriff` paketindədir və orada düz�
 4. **İlk commit-dən əvvəl branch adı yoxlanmır.** Hook bu halı "Detached HEAD" kimi görür.
 5. **`add-eslint` `eslint.config.mjs` yazır, amma mövcud `eslint.config.js`-ə toxunmur.** ESLint
    `eslint.config.js`-i `.mjs`-dən əvvəl oxuyur, ona görə yeni config işləmir. Vite proyektlərində
-   bu fayl default olaraq var. Toolkit bu halda "Next steps"-də xəbərdarlıq edir: qaydaları
-   `eslint.config.mjs`-ə köçürüb `eslint.config.js`-i silin (köhnə nüsxə `.naic-backup/`-dadır).
+   bu fayl default olaraq var idi. Toolkit onu silir, köhnə nüsxə `.naic-backup/`-da qalır.
+6. **Preset `parserOptions.project: true` istifadə edir.** Vite-in `tsconfig.json`-u yalnız
+   `references` saxlayır, ona görə hər `.ts`/`.tsx` faylında parsing xətası çıxır. Toolkit
+   `projectService: true` əlavə edir.
+7. **Preset `typescript-eslint` ilə gəlir, o isə TypeScript 7-ni dəstəkləmir.** Toolkit
+   TypeScript-i `~6.0`-a endirir.
 
 ## Claude Code plugin
 
@@ -168,8 +199,8 @@ hissələrin quraşdırılacağını sizdən soruşur.
 ```
 packages/
   setup/            @naic/setup — CLI (npx @naic/setup)
-    src/core/       kontekst, fayl konfliktləri, package.json patch, merge
-    src/modules/    commitSheriff.ts, lint.ts, teamLibs.ts, registry.ts
+    src/core/       kontekst, fayl konfliktləri, package.json patch, merge, ESLint config wrap
+    src/modules/    commitSheriff.ts, lint.ts, teamLibs.ts (+ teamLibs.const.ts: TEAM_LIBS), registry.ts
 .claude-plugin/     plugin.json, marketplace.json
 commands/setup.md   /naic:setup
 ```
@@ -187,7 +218,7 @@ node packages/setup/dist/cli.js --cwd=/path/to/test-project --dry-run
 
 ## Yeni paket əlavə etmək
 
-Komandanın yeni npm paketi `packages/setup/src/modules/teamLibs.ts`-dəki `TEAM_LIBS` siyahısına
+Komandanın yeni npm paketi `packages/setup/src/modules/teamLibs.const.ts`-dəki `TEAM_LIBS` siyahısına
 əlavə olunur:
 
 ```ts

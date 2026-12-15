@@ -69,8 +69,15 @@ export interface ICommand {
   args: string[];
 }
 
+export interface IPostStep {
+  label: string;
+  manualNote: string;
+  run: (cwd: string) => string | null;
+}
+
 export interface IModulePlan {
   notes: string[];
+  postSteps: IPostStep[];
   files: IFileOp[];
   backups: string[];
   commands: ICommand[];

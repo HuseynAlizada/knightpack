@@ -1,24 +1,17 @@
+import path from 'node:path';
+import { writeFileSync } from 'node:fs';
+
 import { isCancel, multiselect } from '@clack/prompts';
+
+import { isFile, readText } from '../core/fsUtils.js';
+import { extendEslintExport } from '../core/eslintConfig.js';
 
 import { defineModule, emptyPlan } from '../core/defineModule.js';
 
-import type { TFramework, IProjectContext } from '../core/types.js';
+import { TEAM_LIBS } from './teamLibs.const.js';
 
-type TLibKind = 'dependency' | 'eslint-plugin';
-
-type TRendering = 'csr' | 'ssr' | 'both';
-
-interface ITeamLib {
-  name: string;
-  hint: string;
-  kind: TLibKind;
-  rendering: TRendering;
-  version: string;
-  requires: string | null;
-  note?: string;
-  configImport?: string;
-  recommendedFor?: TFramework;
-}
+import type { IProjectContext } from '../core/types.js';
+import type { ITeamLib, TRendering } from './teamLibs.const.js';
 
 interface ITeamLibsAnswer {
   libNames: string[];
@@ -26,85 +19,9 @@ interface ITeamLibsAnswer {
 
 const ESLINT_RANGE = '^9.0.0';
 const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
-
-const TEAM_LIBS: ITeamLib[] = [
-  {
-    name: 'servios',
-    rendering: 'csr',
-    kind: 'dependency',
-    version: '^1.0.23',
-    requires: 'react',
-    hint: 'API client, providers, caching (hesenv07, hhasanli)',
-  },
-  {
-    name: 'everyday-helper',
-    rendering: 'both',
-    kind: 'dependency',
-    version: '^1.6.1',
-    requires: 'react',
-    hint: 'React hooks and helpers (hhasanli, hesenv07)',
-  },
-  {
-    name: 'tanstack-cacher',
-    rendering: 'both',
-    kind: 'dependency',
-    version: '^1.7.0',
-    requires: '@tanstack/react-query',
-    hint: 'TanStack Query cache helpers (hhasanli, sahira23)',
-  },
-  {
-    name: 'proxy-bridge',
-    rendering: 'ssr',
-    kind: 'dependency',
-    version: '^1.1.0',
-    requires: 'next',
-    recommendedFor: 'next',
-    hint: 'Next.js token proxy with httpOnly cookies (Samir Mirzəliyev)',
-  },
-  {
-    name: 'syncraft',
-    rendering: 'csr',
-    kind: 'dependency',
-    version: '^0.1.2',
-    requires: 'react',
-    hint: 'state synced across tabs and time (hesenv07)',
-  },
-  {
-    name: 'proofix',
-    rendering: 'both',
-    kind: 'dependency',
-    version: '^0.1.2',
-    requires: 'zod',
-    hint: 'Zod validators: names, passwords, IBAN, IP (hesenv07)',
-  },
-  {
-    name: 'mhlang',
-    rendering: 'both',
-    kind: 'dependency',
-    version: '^0.4.1',
-    requires: 'react',
-    hint: 'type-safe i18n for React and Next.js (mhmmdhsynv)',
-    note: 'mhlang: run `npx mhlang init` to scaffold the i18n setup.',
-  },
-  {
-    name: 'eslint-plugin-sort-by-length',
-    rendering: 'both',
-    kind: 'eslint-plugin',
-    version: '^0.1.0',
-    requires: null,
-    configImport: 'sortByLength',
-    hint: 'sort imports, props, fields by length (Tamerlan Pirmammadov)',
-  },
-  {
-    name: 'eslint-plugin-code-conventions',
-    rendering: 'both',
-    kind: 'eslint-plugin',
-    version: '^0.1.1',
-    requires: null,
-    configImport: 'codeConventions',
-    hint: 'handler/boolean naming, type imports (Tamerlan Pirmammadov)',
-  },
-];
+const NAIC_CONFIG_NAME = 'naicConventions';
+const NAIC_CONFIG_IMPORT = `import ${NAIC_CONFIG_NAME} from './${ESLINT_CONFIG_PATH}';`;
+const ESLINT_ENTRY_FILES = ['eslint.config.js', 'eslint.config.mjs'];
 
 const RENDERING_LABELS: Record<TRendering, string> = {
   csr: 'CSR',
@@ -130,6 +47,31 @@ function getApplicableLibs(ctx: IProjectContext) {
 
 function getOptionLabel(lib: ITeamLib) {
   return `${lib.name} [${RENDERING_LABELS[lib.rendering]}]`;
+}
+
+function wireNaicEslintConfig(cwd: string) {
+  const entryName = ESLINT_ENTRY_FILES.find((fileName) => isFile(path.join(cwd, fileName)));
+  if (!entryName) {
+    writeFileSync(
+      path.join(cwd, 'eslint.config.mjs'),
+      `${NAIC_CONFIG_IMPORT}\n\nexport default [...${NAIC_CONFIG_NAME}];\n`,
+    );
+    return `eslint.config.mjs created with the rules from ${ESLINT_CONFIG_PATH}`;
+  }
+  const entryPath = path.join(cwd, entryName);
+  const entryText = readText(entryPath) ?? '';
+  if (entryText.includes(ESLINT_CONFIG_PATH)) return null;
+  writeFileSync(
+    entryPath,
+    extendEslintExport({
+      entryText,
+      entryName,
+      configName: 'projectConfig',
+      importLine: NAIC_CONFIG_IMPORT,
+      extraEntries: [`...${NAIC_CONFIG_NAME}`],
+    }),
+  );
+  return `${ESLINT_CONFIG_PATH} added to ${entryName}`;
 }
 
 function getEslintConfigText(plugins: ITeamLib[]) {
@@ -203,9 +145,12 @@ export default defineModule<ITeamLibsAnswer>({
       });
       if (!('eslint' in ctx.deps)) plan.devDependencies.eslint = ESLINT_RANGE;
       for (const lib of plugins) plan.overrides[lib.name] = { eslint: '$eslint' };
-      plan.notes.push(
-        `Add the team ESLint rules to eslint.config.mjs:\n  import naicConventions from './${ESLINT_CONFIG_PATH}';\n  export default [...yourConfigs, ...naicConventions];`,
-      );
+      plan.backups.push(...ESLINT_ENTRY_FILES);
+      plan.postSteps.push({
+        label: `add ${ESLINT_CONFIG_PATH} to the ESLint config`,
+        manualNote: `Add the team ESLint rules to eslint.config.mjs:\n  ${NAIC_CONFIG_IMPORT}\n  export default [...yourConfigs, ...${NAIC_CONFIG_NAME}];`,
+        run: wireNaicEslintConfig,
+      });
     }
 
     const otherRenderingLibs = TEAM_LIBS.filter((lib) => !isRenderingMatch(ctx, lib));

@@ -3,6 +3,7 @@ import type { IModulePlan, INaicModule, IRegisteredModule } from './types.js';
 export function emptyPlan(): IModulePlan {
   return {
     notes: [],
+    postSteps: [],
     files: [],
     backups: [],
     commands: [],
