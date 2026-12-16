@@ -44,18 +44,6 @@ export function writeFileEnsured(filePath: string, content: string, mode?: numbe
   if (mode !== undefined) fs.chmodSync(filePath, mode);
 }
 
-export function listFilesRecursive(rootDir: string): string[] {
-  return fs.readdirSync(rootDir, { withFileTypes: true }).flatMap((entry) => {
-    const entryPath = path.join(rootDir, entry.name);
-    if (entry.isDirectory()) return listFilesRecursive(entryPath);
-    return entry.isFile() ? [entryPath] : [];
-  });
-}
-
-export function hasAnyFile(cwd: string, fileNames: string[]) {
-  return fileNames.some((fileName) => isFile(path.join(cwd, fileName)));
-}
-
 export function getExistingFiles(cwd: string, fileNames: string[]) {
   return fileNames.filter((fileName) => isFile(path.join(cwd, fileName)));
 }

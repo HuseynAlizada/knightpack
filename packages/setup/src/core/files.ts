@@ -91,12 +91,7 @@ async function applyOne(state: IFileApplyState, op: IFileOp): Promise<TFileResul
     if (!state.options.dryRun) writeFileEnsured(targetPath, initialContent, op.mode);
     return 'created';
   }
-  if (op.onlyIfMissing) return 'kept';
   if (existing === op.content) return 'unchanged';
-  if (op.isManaged) {
-    if (!state.options.dryRun) writeFileEnsured(targetPath, op.content, op.mode);
-    return 'overwritten';
-  }
   if (op.kind === 'append' && op.marker && existing.includes(op.marker)) return 'unchanged';
   if (op.kind === 'append') {
     if (state.options.dryRun) return 'appended';
