@@ -110,6 +110,9 @@ yoxlanılıb).
 - `eslint.config.mjs`-ə TypeScript faylları üçün `projectService: true` əlavə olunur. Preset-in
   `project: true` ayarı Vite-in `tsconfig.json`-unda işləmir, çünki o fayl yalnız `references`
   saxlayır ("file was not found in any of the provided project(s)").
+- Eyni fayla `{ ignores: ['eslint.config.*.mjs', '.naic-backup/**'] }` əlavə olunur. Yaradılan
+  `eslint.config.commit-sheriff.mjs`, `eslint.config.naic.mjs` və backup-lar heç bir tsconfig-də
+  olmadığı üçün `eslint .` onlarda parsing xətası verirdi.
 - Proyektdə `eslint.config.js` varsa, silinir, çünki ESLint onu `.mjs`-dən əvvəl oxuyur. Köhnə nüsxə
   `.naic-backup/`-dadır. Lazım olan qaydaları, məsələn `react-refresh`, oradan `eslint.config.mjs`-ə
   köçürün.
@@ -179,7 +182,10 @@ Bu problemlər toolkit-də deyil, `commit-sheriff` paketindədir və orada düz�
 6. **Preset `parserOptions.project: true` istifadə edir.** Vite-in `tsconfig.json`-u yalnız
    `references` saxlayır, ona görə hər `.ts`/`.tsx` faylında parsing xətası çıxır. Toolkit
    `projectService: true` əlavə edir.
-7. **Preset `typescript-eslint` ilə gəlir, o isə TypeScript 7-ni dəstəkləmir.** Toolkit
+7. **Preset-in ignore siyahısında `**/*.config.mjs` var**, amma `eslint.config.commit-sheriff.mjs`
+   bu nümunəyə uyğun gəlmir, ona görə `eslint .` öz konfiq faylında parsing xətası verir. Toolkit
+   `eslint.config.*.mjs` və `.naic-backup/**` üçün ignore əlavə edir.
+8. **Preset `typescript-eslint` ilə gəlir, o isə TypeScript 7-ni dəstəkləmir.** Toolkit
    TypeScript-i `~6.0`-a endirir.
 
 ## Claude Code plugin

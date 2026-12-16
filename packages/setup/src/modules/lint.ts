@@ -47,6 +47,10 @@ const PROJECT_SERVICE_ENTRY = `{
       parserOptions: { project: null, ${PROJECT_SERVICE_MARKER}, tsconfigRootDir: import.meta.dirname },
     },
   }`;
+const BACKUP_IGNORE = '.naic-backup/**';
+const GENERATED_CONFIGS_IGNORE = 'eslint.config.*.mjs';
+const GENERATED_IGNORES = `ignores: ['${GENERATED_CONFIGS_IGNORE}', '${BACKUP_IGNORE}']`;
+const GENERATED_CONFIGS_ENTRY = `{ ${GENERATED_IGNORES} }`;
 
 const SUPPORTED_ESLINT = '^9';
 const SUPPORTED_TYPESCRIPT = '~6.0';
@@ -71,21 +75,30 @@ function removeShadowingEslintConfig(cwd: string) {
   return `${SHADOWING_ESLINT_FILE} removed so ESLint reads eslint.config.mjs (the old file is in .naic-backup/; copy any rule you still need, e.g. react-refresh, into eslint.config.mjs)`;
 }
 
+function getMissingEslintEntries(entryText: string) {
+  const missingEntries: string[] = [];
+  if (!entryText.includes(PROJECT_SERVICE_MARKER)) missingEntries.push(PROJECT_SERVICE_ENTRY);
+  if (!entryText.includes(BACKUP_IGNORE)) missingEntries.push(GENERATED_CONFIGS_ENTRY);
+  return missingEntries;
+}
+
 function useTypescriptProjectService(cwd: string) {
   const entryPath = path.join(cwd, ESLINT_ENTRY_FILE);
   const entryText = readText(entryPath);
-  if (entryText === null || entryText.includes(PROJECT_SERVICE_MARKER)) return null;
+  if (entryText === null) return null;
+  const missingEntries = getMissingEslintEntries(entryText);
+  if (!missingEntries.length) return null;
   writeFileSync(
     entryPath,
     extendEslintExport({
       entryText,
       importLine: '',
-      configName: 'sheriffConfig',
       entryName: ESLINT_ENTRY_FILE,
-      extraEntries: [PROJECT_SERVICE_ENTRY],
+      extraEntries: missingEntries,
+      configName: entryText.includes('const sheriffConfig') ? 'lintBaseConfig' : 'sheriffConfig',
     }),
   );
-  return `${ESLINT_ENTRY_FILE} reads TypeScript through the project service (works with tsconfig references)`;
+  return `${ESLINT_ENTRY_FILE} reads TypeScript through the project service (works with tsconfig references) and skips the generated ${GENERATED_CONFIGS_IGNORE} files and ${BACKUP_IGNORE}`;
 }
 
 interface ILintAnswer {
@@ -170,7 +183,7 @@ export default defineModule<ILintAnswer>({
     });
     plan.postSteps.push({
       label: 'let ESLint find every tsconfig',
-      manualNote: `In ${ESLINT_ENTRY_FILE}, set parserOptions { projectService: true, tsconfigRootDir: import.meta.dirname } for TypeScript files; the preset's project: true fails on a tsconfig.json that only has references.`,
+      manualNote: `In ${ESLINT_ENTRY_FILE}, set parserOptions { projectService: true, tsconfigRootDir: import.meta.dirname } for TypeScript files; the preset's project: true fails on a tsconfig.json that only has references. Also add { ${GENERATED_IGNORES} }: the generated config files and backups are not in any tsconfig.`,
       run: useTypescriptProjectService,
     });
     if (answer.existingFiles.includes(SHADOWING_ESLINT_FILE)) {
