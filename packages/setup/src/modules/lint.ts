@@ -8,7 +8,7 @@ import { extendEslintExport } from '../core/eslintConfig.js';
 import { getPackageVersion } from '../core/templates.js';
 import { defineModule, emptyPlan } from '../core/defineModule.js';
 
-import type { IModuleIo, IProjectContext } from '../core/types.js';
+import type { IModuleIo, IPostStep, IProjectContext } from '../core/types.js';
 
 const SHERIFF_ESLINT_FILE = 'eslint.config.commit-sheriff.mjs';
 const OVERWRITTEN_FILES = [
@@ -101,6 +101,18 @@ function useTypescriptProjectService(cwd: string) {
   return `${ESLINT_ENTRY_FILE} reads TypeScript through the project service (works with tsconfig references) and skips the generated ${GENERATED_CONFIGS_IGNORE} files and ${BACKUP_IGNORE}`;
 }
 
+function hasMissingEslintEntries(cwd: string) {
+  if (!isFile(path.join(cwd, SHERIFF_ESLINT_FILE))) return false;
+  const entryText = readText(path.join(cwd, ESLINT_ENTRY_FILE));
+  return entryText !== null && getMissingEslintEntries(entryText).length > 0;
+}
+
+const projectServiceStep: IPostStep = {
+  label: 'let ESLint find every tsconfig',
+  manualNote: `In ${ESLINT_ENTRY_FILE}, set parserOptions { projectService: true, tsconfigRootDir: import.meta.dirname } for TypeScript files; the preset's project: true fails on a tsconfig.json that only has references. Also add { ${GENERATED_IGNORES} }: the generated config files and backups are not in any tsconfig.`,
+  run: useTypescriptProjectService,
+};
+
 interface ILintAnswer {
   shouldRun: boolean;
   existingFiles: string[];
@@ -138,6 +150,11 @@ export default defineModule<ILintAnswer>({
   plan(ctx, answer) {
     const plan = emptyPlan();
     if (!answer.shouldRun) {
+      if (hasMissingEslintEntries(ctx.cwd)) {
+        plan.backups.push(ESLINT_ENTRY_FILE);
+        plan.postSteps.push(projectServiceStep);
+        return plan;
+      }
       plan.notes.push(
         'ESLint/Prettier left as is. Run `npx commit-sheriff add-eslint` later to adopt the shared preset.',
       );
@@ -181,11 +198,7 @@ export default defineModule<ILintAnswer>({
       manualNote: `Rename ${SHERIFF_PRETTIER_FILE} to ${PRETTIER_FILE}: it works with and without "type": "module".`,
       run: renamePrettierConfig,
     });
-    plan.postSteps.push({
-      label: 'let ESLint find every tsconfig',
-      manualNote: `In ${ESLINT_ENTRY_FILE}, set parserOptions { projectService: true, tsconfigRootDir: import.meta.dirname } for TypeScript files; the preset's project: true fails on a tsconfig.json that only has references. Also add { ${GENERATED_IGNORES} }: the generated config files and backups are not in any tsconfig.`,
-      run: useTypescriptProjectService,
-    });
+    plan.postSteps.push(projectServiceStep);
     if (answer.existingFiles.includes(SHADOWING_ESLINT_FILE)) {
       plan.postSteps.push({
         label: `remove ${SHADOWING_ESLINT_FILE}`,

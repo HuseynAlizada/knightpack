@@ -74,6 +74,13 @@ function wireNaicEslintConfig(cwd: string) {
   return `${ESLINT_CONFIG_PATH} added to ${entryName}`;
 }
 
+function getUnwiredEntryFiles(cwd: string) {
+  return ESLINT_ENTRY_FILES.filter((fileName) => {
+    const entryText = readText(path.join(cwd, fileName));
+    return entryText !== null && !entryText.includes(ESLINT_CONFIG_PATH);
+  });
+}
+
 function getEslintConfigText(plugins: ITeamLib[]) {
   const imports = plugins.map((lib) => `import ${lib.configImport} from '${lib.name}';`);
   const configs = plugins.map((lib) => `  ${lib.configImport}.configs['flat/recommended'],`);
@@ -104,7 +111,7 @@ async function askTeamLibs(ctx: IProjectContext, io: { isInteractive: boolean })
     options: applicableLibs.map((lib) => ({
       value: lib.name,
       label: getOptionLabel(lib),
-      hint: lib.hint,
+      hint: `${lib.hint} · ${lib.author}`,
     })),
   });
   if (isCancel(libNames)) throw new Error('Cancelled');
@@ -145,7 +152,7 @@ export default defineModule<ITeamLibsAnswer>({
       });
       if (!('eslint' in ctx.deps)) plan.devDependencies.eslint = ESLINT_RANGE;
       for (const lib of plugins) plan.overrides[lib.name] = { eslint: '$eslint' };
-      plan.backups.push(...ESLINT_ENTRY_FILES);
+      plan.backups.push(...getUnwiredEntryFiles(ctx.cwd));
       plan.postSteps.push({
         label: `add ${ESLINT_CONFIG_PATH} to the ESLint config`,
         manualNote: `Add the team ESLint rules to eslint.config.mjs:\n  ${NAIC_CONFIG_IMPORT}\n  export default [...yourConfigs, ...${NAIC_CONFIG_NAME}];`,

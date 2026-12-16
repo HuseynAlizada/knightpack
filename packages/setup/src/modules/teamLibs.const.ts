@@ -7,6 +7,7 @@ export type TRendering = 'csr' | 'ssr' | 'both';
 export interface ITeamLib {
   name: string;
   hint: string;
+  author: string;
   kind: TLibKind;
   rendering: TRendering;
   version: string;
@@ -23,7 +24,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     kind: 'dependency',
     version: '^1.0.23',
     requires: 'react',
-    hint: 'API client, providers, caching (hesenv07, hhasanli)',
+    hint: 'API client, providers, caching',
+    author: 'hesenv07, hhasanli',
   },
   {
     name: 'everyday-helper',
@@ -31,7 +33,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     kind: 'dependency',
     version: '^1.6.1',
     requires: 'react',
-    hint: 'React hooks and helpers (hhasanli, hesenv07)',
+    hint: 'React hooks and helpers',
+    author: 'hhasanli, hesenv07',
   },
   {
     name: 'tanstack-cacher',
@@ -39,7 +42,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     kind: 'dependency',
     version: '^1.7.0',
     requires: '@tanstack/react-query',
-    hint: 'TanStack Query cache helpers (hhasanli, sahira23)',
+    hint: 'TanStack Query cache helpers',
+    author: 'hhasanli, sahira23',
   },
   {
     name: 'proxy-bridge',
@@ -48,7 +52,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     version: '^1.1.0',
     requires: 'next',
     recommendedFor: 'next',
-    hint: 'Next.js token proxy with httpOnly cookies (Samir Mirzəliyev)',
+    hint: 'Next.js token proxy with httpOnly cookies',
+    author: 'themirzaliyev',
   },
   {
     name: 'syncraft',
@@ -56,7 +61,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     kind: 'dependency',
     version: '^0.1.2',
     requires: 'react',
-    hint: 'state synced across tabs and time (hesenv07)',
+    hint: 'state synced across tabs and time',
+    author: 'hesenv07',
   },
   {
     name: 'proofix',
@@ -64,7 +70,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     kind: 'dependency',
     version: '^0.1.2',
     requires: 'zod',
-    hint: 'Zod validators: names, passwords, IBAN, IP (hesenv07)',
+    hint: 'Zod validators: names, passwords, IBAN, IP',
+    author: 'hesenv07',
   },
   {
     name: 'mhlang',
@@ -72,7 +79,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     kind: 'dependency',
     version: '^0.4.1',
     requires: 'react',
-    hint: 'type-safe i18n for React and Next.js (mhmmdhsynv)',
+    hint: 'type-safe i18n for React and Next.js',
+    author: 'mhmmdhsynv',
     note: 'mhlang: run `npx mhlang init` to scaffold the i18n setup.',
   },
   {
@@ -82,7 +90,8 @@ export const TEAM_LIBS: ITeamLib[] = [
     version: '^0.1.0',
     requires: null,
     configImport: 'sortByLength',
-    hint: 'sort imports, props, fields by length (Tamerlan Pirmammadov)',
+    hint: 'sort imports, props, fields by length',
+    author: 'tamerlan93',
   },
   {
     name: 'eslint-plugin-code-conventions',
@@ -91,6 +100,7 @@ export const TEAM_LIBS: ITeamLib[] = [
     version: '^0.1.1',
     requires: null,
     configImport: 'codeConventions',
-    hint: 'handler/boolean naming, type imports (Tamerlan Pirmammadov)',
+    hint: 'handler/boolean naming, type imports',
+    author: 'tamerlan93',
   },
 ];

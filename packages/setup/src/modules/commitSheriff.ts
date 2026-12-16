@@ -159,7 +159,11 @@ export default defineModule<ISheriffConfig>({
       );
     if (sheriffConfig.project === 'PROJ')
       plan.notes.push('Project key is the placeholder "PROJ": set it in .commitsheriffrc.json.');
-    if (readText(path.join(ctx.cwd, '.husky', '_', 'husky.sh')) !== null) {
+    const huskyInternalDir = path.join(ctx.cwd, '.husky', '_');
+    const isHusky8Layout =
+      readText(path.join(huskyInternalDir, 'husky.sh')) !== null &&
+      readText(path.join(huskyInternalDir, 'h')) === null;
+    if (isHusky8Layout) {
       plan.notes.push(
         'Old husky 8 layout found (.husky/_/husky.sh): the hooks need a shebang line to run under husky 8.',
       );
