@@ -4,57 +4,32 @@ import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isCancel, select } from '@clack/prompts';
 
 import { getExistingFiles, isFile, readText } from '../core/fsUtils.js';
-import { extendEslintExport } from '../core/eslintConfig.js';
+import { FLAT_CONFIG_FILES, extendEslintExport } from '../core/eslintConfig.js';
+
+import {
+  SHERIFF_ESLINT_FILE,
+  OVERWRITTEN_FILES,
+  OTHER_PRETTIER_FILES,
+  LINT_CONFIG_FILES,
+  SHADOWING_ESLINT_FILE,
+  OWNED_FLAT_CONFIGS,
+  SHERIFF_PRETTIER_FILE,
+  PRETTIER_FILE,
+  ESLINT_ENTRY_FILE,
+  PROJECT_SERVICE_MARKER,
+  PROJECT_SERVICE_ENTRY,
+  BACKUP_IGNORE,
+  GENERATED_CONFIGS_IGNORE,
+  GENERATED_IGNORES,
+  GENERATED_CONFIGS_ENTRY,
+  SUPPORTED_ESLINT,
+  SUPPORTED_TYPESCRIPT,
+  ESLINT_CORE_PACKAGES,
+} from './lint.const.js';
 import { getPackageVersion } from '../core/templates.js';
 import { defineModule, emptyPlan } from '../core/defineModule.js';
 
 import type { IModuleIo, IPostStep, IProjectContext } from '../core/types.js';
-
-const SHERIFF_ESLINT_FILE = 'eslint.config.commit-sheriff.mjs';
-const OVERWRITTEN_FILES = [
-  'eslint.config.mjs',
-  SHERIFF_ESLINT_FILE,
-  '.prettierrc.js',
-  '.prettierrc.cjs',
-];
-const LINT_CONFIG_FILES = [
-  'eslint.config.js',
-  'eslint.config.mjs',
-  'eslint.config.cjs',
-  'eslint.config.ts',
-  '.eslintrc',
-  '.eslintrc.js',
-  '.eslintrc.cjs',
-  '.eslintrc.json',
-  '.prettierrc',
-  '.prettierrc.js',
-  '.prettierrc.cjs',
-  '.prettierrc.mjs',
-  '.prettierrc.json',
-  'prettier.config.js',
-  'prettier.config.mjs',
-];
-
-const SHADOWING_ESLINT_FILE = 'eslint.config.js';
-const SHERIFF_PRETTIER_FILE = '.prettierrc.js';
-const PRETTIER_FILE = '.prettierrc.cjs';
-
-const ESLINT_ENTRY_FILE = 'eslint.config.mjs';
-const PROJECT_SERVICE_MARKER = 'projectService: true';
-const PROJECT_SERVICE_ENTRY = `{
-    files: ['**/*.{ts,tsx,mts,cts}'],
-    languageOptions: {
-      parserOptions: { project: null, ${PROJECT_SERVICE_MARKER}, tsconfigRootDir: import.meta.dirname },
-    },
-  }`;
-const BACKUP_IGNORE = '.naic-backup/**';
-const GENERATED_CONFIGS_IGNORE = 'eslint.config.*.mjs';
-const GENERATED_IGNORES = `ignores: ['${GENERATED_CONFIGS_IGNORE}', '${BACKUP_IGNORE}']`;
-const GENERATED_CONFIGS_ENTRY = `{ ${GENERATED_IGNORES} }`;
-
-const SUPPORTED_ESLINT = '^9';
-const SUPPORTED_TYPESCRIPT = '~6.0';
-const ESLINT_CORE_PACKAGES = ['eslint', '@eslint/js'];
 
 function getMajorVersion(range: string | undefined) {
   const majorMatch = range?.match(/\d+/);
@@ -66,6 +41,15 @@ function renamePrettierConfig(cwd: string) {
   if (!isFile(sheriffPrettierPath)) return null;
   renameSync(sheriffPrettierPath, path.join(cwd, PRETTIER_FILE));
   return `${SHERIFF_PRETTIER_FILE} renamed to ${PRETTIER_FILE}`;
+}
+
+function removeOtherPrettierConfigs(cwd: string) {
+  if (!isFile(path.join(cwd, PRETTIER_FILE))) return null;
+  const otherFiles = getExistingFiles(cwd, OTHER_PRETTIER_FILES);
+  for (const fileName of otherFiles) rmSync(path.join(cwd, fileName));
+  return otherFiles.length
+    ? `removed ${otherFiles.join(', ')} so Prettier reads ${PRETTIER_FILE} (the old files are in .naic-backup/)`
+    : null;
 }
 
 function removeShadowingEslintConfig(cwd: string) {
@@ -95,7 +79,7 @@ function useTypescriptProjectService(cwd: string) {
       importLine: '',
       entryName: ESLINT_ENTRY_FILE,
       extraEntries: missingEntries,
-      configName: entryText.includes('const sheriffConfig') ? 'lintBaseConfig' : 'sheriffConfig',
+      configName: 'sheriffConfig',
     }),
   );
   return `${ESLINT_ENTRY_FILE} reads TypeScript through the project service (works with tsconfig references) and skips the generated ${GENERATED_CONFIGS_IGNORE} files and ${BACKUP_IGNORE}`;
@@ -192,12 +176,31 @@ export default defineModule<ILintAnswer>({
       format: 'prettier --write .',
     };
 
-    const legacyFiles = answer.existingFiles.filter((fileName) => fileName.startsWith('.eslintrc'));
+    const legacyFiles = answer.existingFiles.filter(
+      (fileName) =>
+        fileName.startsWith('.eslintrc') ||
+        (FLAT_CONFIG_FILES.includes(fileName) && !OWNED_FLAT_CONFIGS.includes(fileName)),
+    );
     plan.postSteps.push({
       label: `rename ${SHERIFF_PRETTIER_FILE} to ${PRETTIER_FILE}`,
       manualNote: `Rename ${SHERIFF_PRETTIER_FILE} to ${PRETTIER_FILE}: it works with and without "type": "module".`,
       run: renamePrettierConfig,
     });
+    const otherPrettierFiles = answer.existingFiles.filter((fileName) =>
+      OTHER_PRETTIER_FILES.includes(fileName),
+    );
+    if (otherPrettierFiles.length) {
+      plan.postSteps.push({
+        label: 'remove the other Prettier configs',
+        manualNote: `Prettier reads ${otherPrettierFiles.join(', ')} instead of ${PRETTIER_FILE} (or alongside it). Keep one config: move your options into ${PRETTIER_FILE} and delete the others (they are in the backup).`,
+        run: removeOtherPrettierConfigs,
+      });
+    }
+    if ('prettier' in ctx.pkg) {
+      plan.notes.push(
+        `package.json has a "prettier" key: Prettier reads it before ${PRETTIER_FILE}, so the team format is not used. Move what you need into ${PRETTIER_FILE} and delete the key.`,
+      );
+    }
     plan.postSteps.push(projectServiceStep);
     if (answer.existingFiles.includes(SHADOWING_ESLINT_FILE)) {
       plan.postSteps.push({
@@ -208,7 +211,7 @@ export default defineModule<ILintAnswer>({
     }
     if (legacyFiles.length) {
       plan.notes.push(
-        `Legacy ${legacyFiles.join(', ')} found: ESLint 9 ignores it once eslint.config.mjs exists. Delete it after checking.`,
+        `${legacyFiles.join(', ')} found: ESLint reads eslint.config.mjs before it, so it is no longer used. Move any rule you need into eslint.config.mjs and delete it.`,
       );
     }
     const currentLintScript = ctx.pkg.scripts?.lint;

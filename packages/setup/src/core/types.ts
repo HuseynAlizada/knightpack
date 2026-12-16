@@ -37,9 +37,10 @@ export interface IProjectContext {
   cwd: string;
   pkg: IPackageJson;
   isGitRepo: boolean;
+  isGitRoot: boolean;
   framework: TFramework;
   deps: Record<string, string>;
-  gitRemoteHost: string | null;
+  gitRoot: string | null;
   sheriff: ISheriffConfig | null;
 }
 

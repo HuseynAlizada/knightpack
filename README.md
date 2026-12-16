@@ -52,7 +52,7 @@ qovluq `.gitignore`-a avtomatik əlavə olunur.
 |---|---|
 | `--yes` | Heç nə soruşmur. CORE hissələr və proyektdə artıq olan hissələr quraşdırılır. Konfliktdə `skip` seçilir. |
 | `--only=team-libs` | Yalnız sadalanan hissələri quraşdırır: `commit-sheriff`, `lint`, `team-libs`. |
-| `--project=ECISP` | `.commitsheriffrc.json` üçün Jira project key. |
+| `--project=ECISP` | `.commitsheriffrc.json` üçün Jira project key. Hərflə başlamalı, yalnız böyük hərf və rəqəm olmalıdır. Sualsız rejimdə və proyektdə `.commitsheriffrc.json` yoxdursa, məcburidir. |
 | `--modules=PRO,AUTH` | Branch və commit üçün modul siyahısı (`useModules: true` edir). Hər modul hərflə başlamalı, yalnız böyük hərf və rəqəm olmalıdır. |
 | `--on-conflict=skip\|merge\|overwrite` | Sualsız rejimdə konfliktlər üçün seçim. |
 | `--dry-run` | Heç nə yazmır, yalnız nəyin dəyişəcəyini göstərir. |
@@ -79,6 +79,14 @@ Hook-lar quraşdırılmış `commit-sheriff` paketinin `templates/` qovluğundan
 son versiyanı götürür.
 
 Proyektə məxsus dəyişiklikləri olan hook-lar konflikt kimi göstərilir. Default seçim `skip`-dir.
+
+Jira project key-i flag-dan (`--project`), mövcud `.commitsheriffrc.json`-dan və ya interaktiv
+sualdan götürülür. Sualsız rejimdə heç biri yoxdursa, quraşdırma heç nə yazmadan dayanır.
+`--dry-run` belə halda dayanmır, `PROJ` göstərir və qeyd yazır.
+
+Proyekt git reposunun kökündə deyilsə (məsələn, monorepo-da alt paketdirsə), hissə atlanır. Səbəb:
+git hook-ları reponun kökündən işə salır, `.commitsheriffrc.json` da orada axtarılır. "Next steps"-də
+kök qovluq üçün əmr göstərilir.
 
 ### lint (CORE)
 
@@ -124,8 +132,14 @@ Mövcud `lint` skripti saxlanılır. Məsələn, yeni Vite-də o, `oxlint`-dir. 
 ESLint ilə `npm run lint:fix` və pre-commit hook vasitəsilə işləyir. Bu barədə "Next steps"-də qeyd
 göstərilir.
 
-Köhnə `.eslintrc.*` faylları silinmir. ESLint 9 `eslint.config.mjs` olanda onları nəzərə almır,
-bunu CLI "Next steps" bölməsində göstərir.
+Köhnə `.eslintrc.*` faylları, həmçinin `eslint.config.cjs`, `.ts`, `.mts`, `.cts` silinmir. ESLint
+`eslint.config.mjs`-i onlardan əvvəl oxuyur, ona görə onlar artıq işləmir. CLI bunu "Next steps"
+bölməsində göstərir.
+
+Prettier `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml`, `.prettierrc.mjs` kimi faylları
+`.prettierrc.cjs`-dən əvvəl oxuyur. Ona görə bu fayllar `.prettierrc.cjs` yarandıqdan sonra silinir,
+köhnə nüsxələr `.naic-backup/`-da qalır. `package.json`-dakı `"prettier"` açarına toxunulmur, onun
+üçün "Next steps"-də qeyd göstərilir.
 
 ### team-libs
 
@@ -152,10 +166,13 @@ bunu CLI "Next steps" bölməsində göstərir.
   export default [...[projectConfig].flat(), ...naicConventions];
   ```
 
-  Qoşulma `add-eslint`-dən sonra işləyir, ona görə üzərinə yazılmır. Hədəf fayl `eslint.config.js`,
-  o yoxdursa `eslint.config.mjs`-dir. Heç biri yoxdursa, `eslint.config.mjs` yaradılır. Fayl artıq
-  `eslint.config.naic.mjs`-i import edirsə, toxunulmur. Fayl `export default` ilə bitmirsə (məsələn,
-  `module.exports`), "Next steps"-də əl addımı göstərilir.
+  Qoşulma `add-eslint`-dən sonra işləyir, ona görə üzərinə yazılmır. Hədəf fayl ESLint-in özünün
+  oxuduğu ilk fayldır: `eslint.config.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts` sırası ilə. Heç biri
+  yoxdursa, `eslint.config.mjs` yaradılır. Fayl artıq `eslint.config.naic.mjs`-i import edirsə,
+  toxunulmur. Fayl parser (acorn) ilə oxunur və yalnız `export default` ifadəsi dəyişdirilir, qalan kod
+  və şərhlər olduğu kimi qalır. Toolkit yalnız `.js` və `.mjs` fayllarını dəyişir. Hədəf `.cjs`/`.ts`
+  faylıdırsa, `export default` yoxdursa (məsələn, `module.exports`) və ya funksiya export olunursa,
+  "Next steps"-də əl addımı göstərilir.
 - **ESLint 10:** hər iki plugin-in `peerDependencies`-i `eslint ^8.57 || ^9`-dur, amma ESLint 10-da
   da işləyir. Install `ERESOLVE` ilə dayanmasın deyə `package.json`-a `overrides` yazılır
   (`"eslint": "$eslint"`). Proyektdə ESLint yoxdursa, `eslint@^9.0.0` əlavə olunur.

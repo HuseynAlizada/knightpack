@@ -2,6 +2,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { MODULES } from './modules/registry.js';
+import { getInvalidKeys, isValidKey, parseKeyList } from './core/sheriffKeys.js';
 
 import type { ISetupOptions, TConflictChoice, TModuleId } from './core/types.js';
 
@@ -36,11 +37,23 @@ function splitList(rawValue: string | undefined) {
 }
 
 function parseModules(rawModules: string | undefined) {
-  const modules = splitList(rawModules)?.map((moduleName) => moduleName.toUpperCase()) ?? null;
-  const invalidModules = modules?.filter((moduleName) => !/^[A-Z][A-Z0-9]*$/.test(moduleName));
-  if (invalidModules?.length)
+  if (rawModules === undefined) return null;
+  const moduleNames = parseKeyList(rawModules);
+  const invalidModules = getInvalidKeys(moduleNames);
+  if (invalidModules.length)
     throw new Error(`Not a module name in --modules: ${invalidModules.join(', ')}`);
-  return modules;
+  return moduleNames;
+}
+
+function parseProject(rawProject: string | undefined) {
+  if (rawProject === undefined) return null;
+  const projectKey = rawProject.trim().toUpperCase();
+  if (!isValidKey(projectKey)) {
+    throw new Error(
+      `--project must be letters and digits starting with a letter, e.g. ECISP (got "${rawProject}")`,
+    );
+  }
+  return projectKey;
 }
 
 function parseOnly(rawValue: string | undefined): TModuleId[] | null {
@@ -85,7 +98,7 @@ export function parseCliArgs(argv: string[]): IParsedArgs {
       dryRun: values['dry-run'],
       install: !values['no-install'],
       only: parseOnly(values.only),
-      project: values.project?.toUpperCase() ?? null,
+      project: parseProject(values.project),
       onConflict: parseConflict(values['on-conflict']),
       modules: parseModules(values.modules),
     },

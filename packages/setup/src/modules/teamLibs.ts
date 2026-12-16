@@ -4,7 +4,11 @@ import { writeFileSync } from 'node:fs';
 import { isCancel, multiselect } from '@clack/prompts';
 
 import { isFile, readText } from '../core/fsUtils.js';
-import { extendEslintExport } from '../core/eslintConfig.js';
+import {
+  FLAT_CONFIG_FILES,
+  extendEslintExport,
+  isEditableFlatConfig,
+} from '../core/eslintConfig.js';
 
 import { defineModule, emptyPlan } from '../core/defineModule.js';
 
@@ -21,7 +25,6 @@ const ESLINT_RANGE = '^9.0.0';
 const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
 const NAIC_CONFIG_NAME = 'naicConventions';
 const NAIC_CONFIG_IMPORT = `import ${NAIC_CONFIG_NAME} from './${ESLINT_CONFIG_PATH}';`;
-const ESLINT_ENTRY_FILES = ['eslint.config.js', 'eslint.config.mjs'];
 
 const RENDERING_LABELS: Record<TRendering, string> = {
   csr: 'CSR',
@@ -50,7 +53,7 @@ function getOptionLabel(lib: ITeamLib) {
 }
 
 function wireNaicEslintConfig(cwd: string) {
-  const entryName = ESLINT_ENTRY_FILES.find((fileName) => isFile(path.join(cwd, fileName)));
+  const entryName = FLAT_CONFIG_FILES.find((fileName) => isFile(path.join(cwd, fileName)));
   if (!entryName) {
     writeFileSync(
       path.join(cwd, 'eslint.config.mjs'),
@@ -61,6 +64,9 @@ function wireNaicEslintConfig(cwd: string) {
   const entryPath = path.join(cwd, entryName);
   const entryText = readText(entryPath) ?? '';
   if (entryText.includes(ESLINT_CONFIG_PATH)) return null;
+  if (!isEditableFlatConfig(entryName)) {
+    throw new Error(`ESLint reads ${entryName}, which the toolkit does not edit`);
+  }
   writeFileSync(
     entryPath,
     extendEslintExport({
@@ -75,7 +81,7 @@ function wireNaicEslintConfig(cwd: string) {
 }
 
 function getUnwiredEntryFiles(cwd: string) {
-  return ESLINT_ENTRY_FILES.filter((fileName) => {
+  return FLAT_CONFIG_FILES.filter((fileName) => {
     const entryText = readText(path.join(cwd, fileName));
     return entryText !== null && !entryText.includes(ESLINT_CONFIG_PATH);
   });
@@ -155,7 +161,7 @@ export default defineModule<ITeamLibsAnswer>({
       plan.backups.push(...getUnwiredEntryFiles(ctx.cwd));
       plan.postSteps.push({
         label: `add ${ESLINT_CONFIG_PATH} to the ESLint config`,
-        manualNote: `Add the team ESLint rules to eslint.config.mjs:\n  ${NAIC_CONFIG_IMPORT}\n  export default [...yourConfigs, ...${NAIC_CONFIG_NAME}];`,
+        manualNote: `Add the team ESLint rules to your ESLint flat config (the first of ${FLAT_CONFIG_FILES.join(', ')}):\n  ${NAIC_CONFIG_IMPORT}\n  export default [...yourConfigs, ...${NAIC_CONFIG_NAME}];`,
         run: wireNaicEslintConfig,
       });
     }
