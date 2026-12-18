@@ -134,7 +134,7 @@ export default defineModule<ISheriffConfig | null>({
     const plan = emptyPlan();
     if (!sheriffConfig) {
       plan.notes.push(
-        `commit-sheriff skipped: this folder is inside the git repository at ${ctx.gitRoot}, and git runs the hooks from there. Run the setup in that folder: npx @naic/setup --only=commit-sheriff --cwd="${ctx.gitRoot}"`,
+        `commit-sheriff skipped: this folder is inside the git repository at ${ctx.gitRoot}, and git runs the hooks from there. Run the setup in that folder: npx knightkit --only=commit-sheriff --cwd="${ctx.gitRoot}"`,
       );
       return plan;
     }

@@ -22,9 +22,9 @@ interface ITeamLibsAnswer {
 }
 
 const ESLINT_RANGE = '^9.0.0';
-const ESLINT_CONFIG_PATH = 'eslint.config.naic.mjs';
-const NAIC_CONFIG_NAME = 'naicConventions';
-const NAIC_CONFIG_IMPORT = `import ${NAIC_CONFIG_NAME} from './${ESLINT_CONFIG_PATH}';`;
+const ESLINT_CONFIG_PATH = 'eslint.config.knightkit.mjs';
+const TEAM_CONFIG_NAME = 'teamConventions';
+const TEAM_CONFIG_IMPORT = `import ${TEAM_CONFIG_NAME} from './${ESLINT_CONFIG_PATH}';`;
 
 const RENDERING_LABELS: Record<TRendering, string> = {
   csr: 'CSR',
@@ -52,12 +52,12 @@ function getOptionLabel(lib: ITeamLib) {
   return `${lib.name} [${RENDERING_LABELS[lib.rendering]}]`;
 }
 
-function wireNaicEslintConfig(cwd: string) {
+function wireTeamEslintConfig(cwd: string) {
   const entryName = FLAT_CONFIG_FILES.find((fileName) => isFile(path.join(cwd, fileName)));
   if (!entryName) {
     writeFileSync(
       path.join(cwd, 'eslint.config.mjs'),
-      `${NAIC_CONFIG_IMPORT}\n\nexport default [...${NAIC_CONFIG_NAME}];\n`,
+      `${TEAM_CONFIG_IMPORT}\n\nexport default [...${TEAM_CONFIG_NAME}];\n`,
     );
     return `eslint.config.mjs created with the rules from ${ESLINT_CONFIG_PATH}`;
   }
@@ -73,8 +73,8 @@ function wireNaicEslintConfig(cwd: string) {
       entryText,
       entryName,
       configName: 'projectConfig',
-      importLine: NAIC_CONFIG_IMPORT,
-      extraEntries: [`...${NAIC_CONFIG_NAME}`],
+      importLine: TEAM_CONFIG_IMPORT,
+      extraEntries: [`...${TEAM_CONFIG_NAME}`],
     }),
   );
   return `${ESLINT_CONFIG_PATH} added to ${entryName}`;
@@ -161,8 +161,8 @@ export default defineModule<ITeamLibsAnswer>({
       plan.backups.push(...getUnwiredEntryFiles(ctx.cwd));
       plan.postSteps.push({
         label: `add ${ESLINT_CONFIG_PATH} to the ESLint config`,
-        manualNote: `Add the team ESLint rules to your ESLint flat config (the first of ${FLAT_CONFIG_FILES.join(', ')}):\n  ${NAIC_CONFIG_IMPORT}\n  export default [...yourConfigs, ...${NAIC_CONFIG_NAME}];`,
-        run: wireNaicEslintConfig,
+        manualNote: `Add the team ESLint rules to your ESLint flat config (the first of ${FLAT_CONFIG_FILES.join(', ')}):\n  ${TEAM_CONFIG_IMPORT}\n  export default [...yourConfigs, ...${TEAM_CONFIG_NAME}];`,
+        run: wireTeamEslintConfig,
       });
     }
 

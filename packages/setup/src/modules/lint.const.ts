@@ -51,7 +51,7 @@ export const PROJECT_SERVICE_ENTRY = `{
       parserOptions: { project: null, ${PROJECT_SERVICE_MARKER}, tsconfigRootDir: import.meta.dirname },
     },
   }`;
-export const BACKUP_IGNORE = '.naic-backup/**';
+export const BACKUP_IGNORE = '.knightkit-backup/**';
 export const GENERATED_CONFIGS_IGNORE = 'eslint.config.*.mjs';
 export const GENERATED_IGNORES = `ignores: ['${GENERATED_CONFIGS_IGNORE}', '${BACKUP_IGNORE}']`;
 export const GENERATED_CONFIGS_ENTRY = `{ ${GENERATED_IGNORES} }`;

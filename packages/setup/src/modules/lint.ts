@@ -48,7 +48,7 @@ function removeOtherPrettierConfigs(cwd: string) {
   const otherFiles = getExistingFiles(cwd, OTHER_PRETTIER_FILES);
   for (const fileName of otherFiles) rmSync(path.join(cwd, fileName));
   return otherFiles.length
-    ? `removed ${otherFiles.join(', ')} so Prettier reads ${PRETTIER_FILE} (the old files are in .naic-backup/)`
+    ? `removed ${otherFiles.join(', ')} so Prettier reads ${PRETTIER_FILE} (the old files are in .knightkit-backup/)`
     : null;
 }
 
@@ -56,7 +56,7 @@ function removeShadowingEslintConfig(cwd: string) {
   const shadowingPath = path.join(cwd, SHADOWING_ESLINT_FILE);
   if (!isFile(shadowingPath)) return null;
   rmSync(shadowingPath);
-  return `${SHADOWING_ESLINT_FILE} removed so ESLint reads eslint.config.mjs (the old file is in .naic-backup/; copy any rule you still need, e.g. react-refresh, into eslint.config.mjs)`;
+  return `${SHADOWING_ESLINT_FILE} removed so ESLint reads eslint.config.mjs (the old file is in .knightkit-backup/; copy any rule you still need, e.g. react-refresh, into eslint.config.mjs)`;
 }
 
 function getMissingEslintEntries(entryText: string) {

@@ -1,11 +1,11 @@
 {
-  "name": "@naic/setup",
+  "name": "knightkit",
   "version": "0.1.0",
-  "description": "npx @naic/setup — installs NAIC team packages into a project",
+  "description": "npx knightkit — installs the team packages into a project",
   "license": "UNLICENSED",
   "type": "module",
   "bin": {
-    "naic-setup": "dist/cli.js"
+    "knightkit": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -19,7 +19,7 @@
     "type-check": "tsc -p tsconfig.json --noEmit"
   },
   "publishConfig": {
-    "access": "restricted"
+    "access": "public"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",

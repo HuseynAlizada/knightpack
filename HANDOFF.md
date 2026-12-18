@@ -1,10 +1,10 @@
-# naic-toolkit — handoff
+# knightkit — handoff
 
 Bu fayl başqa söhbətdə və ya başqa Claude sessiyasında işi davam etdirmək üçündür. Burada vəziyyət, verilmiş qərarlar və açıq qalan işlər yazılıb. Toolkit-in istifadə qaydası `README.md`-dədir.
 
 ## Nədir
 
-`npx @naic/setup` (bin adı: `naic-setup`) komandanın **öz yazdığı** npm paketlərini istənilən frontend proyektinə qurur.
+`npx knightkit` (bin adı: `knightkit`) komandanın **öz yazdığı** npm paketlərini istənilən frontend proyektinə qurur.
 
 - Yer: `~/Documents/NAIC/naic-toolkit`
 - npm workspaces, TypeScript (NodeNext), `@clack/prompts` 1.9, `acorn` 8 (ESLint config-ini oxumaq üçün)
@@ -42,7 +42,7 @@ packages/setup/src/
     ├── commitSheriff.ts             CORE — branch/commit hook-ları
     ├── lint.ts + lint.const.ts      CORE — ESLint + Prettier preset (commit-sheriff add-eslint)
     └── teamLibs.ts + teamLibs.const.ts   OPTIONAL — komanda paketləri (TEAM_LIBS .const-dadır)
-.claude-plugin/, commands/setup.md   Claude Code plugin (/naic:setup)
+.claude-plugin/, commands/setup.md   Claude Code plugin (/knightkit:setup)
 ```
 
 Flag-lar: `--yes`, `--only=commit-sheriff,lint,team-libs`, `--project=KEY`, `--modules=A,B`, `--on-conflict=skip|overwrite|merge`, `--dry-run`, `--no-install`, `--cwd=DIR`, `-h`.
@@ -51,7 +51,7 @@ Flag-lar: `--yes`, `--only=commit-sheriff,lint,team-libs`, `--project=KEY`, `--m
 
 Sınaq üçün tam qeyri-interaktiv komanda:
 ```bash
-naic-setup --yes --only=commit-sheriff,lint,team-libs --project=ECIS --modules=PRO --on-conflict=overwrite
+knightkit --yes --only=commit-sheriff,lint,team-libs --project=ECIS --modules=PRO --on-conflict=overwrite
 ```
 
 ## Hissələr və vacib məntiq
@@ -71,7 +71,7 @@ naic-setup --yes --only=commit-sheriff,lint,team-libs --project=ECIS --modules=P
 ### team-libs (OPTIONAL)
 - `rendering`: `next` varsa SSR, yoxdursa CSR. `requires` şərti ödənmirsə, paket təklif olunmur.
 - Default seçim: ESLint plugin-ləri, proyektdə artıq olan paketlər və Next-də proxy-bridge.
-- ESLint plugin-ləri üçün `eslint.config.naic.mjs` yaradılır. Post-step onu ESLint-in oxuduğu ilk flat config-ə qoşur (`FLAT_CONFIG_FILES` sırası). Yalnız `.js`/`.mjs` dəyişdirilir. `.cjs`/`.ts` olanda və ya `export default` massiv deyilsə, əl addımı göstərilir. Heç bir config yoxdursa, `eslint.config.mjs` yaradılır.
+- ESLint plugin-ləri üçün `eslint.config.knightkit.mjs` yaradılır. Post-step onu ESLint-in oxuduğu ilk flat config-ə qoşur (`FLAT_CONFIG_FILES` sırası). Yalnız `.js`/`.mjs` dəyişdirilir. `.cjs`/`.ts` olanda və ya `export default` massiv deyilsə, əl addımı göstərilir. Heç bir config yoxdursa, `eslint.config.mjs` yaradılır.
 
 ### Ümumi
 - `exec.ts` Windows-da komandaları shell ilə işə salır (`npm.cmd`, `npx.cmd`). Windows-da sınanmayıb.
@@ -87,7 +87,7 @@ Siyahı README-dəki "Məlum problemlər" bölməsi ilə eynidir (8 bənd). Tool
 cd ~/Documents/NAIC/naic-toolkit && npm run build && cd packages/setup && npm link
 ```
 ```bash
-cd ~/Documents/test && naic-setup --dry-run
+cd ~/Documents/test && knightkit --dry-run
 ```
 
 Link bir dəfə qurulur. Bundan sonra yalnız `npm run build` kifayətdir.
@@ -99,7 +99,7 @@ expect -c 'set stty_init "columns 140 rows 50"; spawn node .../dist/cli.js --dry
 
 ## Açıq qalan işlər
 
-- **npm:** `@naic` scope-unu qeydiyyata salmaq (yoxsa `npx -y @naic/setup` dependency confusion riskidir), registry və publish hüququ. `publishConfig.access` = `restricted`, `prepack` build edir.
+- **npm:** paket `knightkit` adı ilə npmjs.com-da public yayımlanır (`publishConfig.access` = `public`). `prepack` build edir.
 - **GitLab remote və push:** URL lazımdır.
 - **commit-sheriff upstream düzəlişləri:** npm hesabına giriş bərpa olunandan sonra. Düzələndən sonra `lint.ts`-dəki workaround-ların çoxu silinə bilər.
 - **Versiya endirmələri:** ESLint 9 və TypeScript 6 müvəqqəti həldir və `--yes`-də səssiz edilir.

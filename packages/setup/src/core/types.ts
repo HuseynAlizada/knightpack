@@ -92,7 +92,7 @@ export interface IModuleIo {
   isInteractive: boolean;
 }
 
-export interface INaicModule<TAnswer> {
+export interface IToolkitModule<TAnswer> {
   id: TModuleId;
   tier: TTier;
   hint: string | ((ctx: IProjectContext) => string);
