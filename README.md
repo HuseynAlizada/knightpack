@@ -264,5 +264,8 @@ Sonra bu README-dəki "Paketlər" cədvəlini yeniləyin.
 
 ```bash
 npm login
-cd packages/setup && npm publish
+npm publish -w knightkit
 ```
+
+npm səhifəsində görünən README `packages/setup/README.md`-dir (ingiliscə). Paketlər, flag-lar və ya davranış
+dəyişəndə onu da yeniləyin. README yalnız yeni versiya publish olunanda npm-də dəyişir.

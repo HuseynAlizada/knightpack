@@ -1,7 +1,21 @@
 {
   "name": "knightkit",
-  "version": "0.1.0",
-  "description": "npx knightkit — installs the team packages into a project",
+  "version": "0.1.1",
+  "description": "One command that sets up git hooks, ESLint, Prettier and ready-made React and Next.js packages in your project",
+  "keywords": [
+    "cli",
+    "setup",
+    "project-setup",
+    "git-hooks",
+    "husky",
+    "commit-lint",
+    "eslint",
+    "prettier",
+    "lint-staged",
+    "react",
+    "nextjs",
+    "typescript"
+  ],
   "license": "UNLICENSED",
   "type": "module",
   "bin": {
