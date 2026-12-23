@@ -1,9 +1,9 @@
-# naic-toolkit
+# knightkit
 
-NAIC komandasının öz yazdığı npm paketlərini istənilən proyektə bir əmrlə quraşdırır.
+Komandanın öz yazdığı npm paketlərini istənilən proyektə bir əmrlə quraşdırır.
 
 ```bash
-npx @naic/setup
+npx knightkit
 ```
 
 ## Paketlər
@@ -26,7 +26,7 @@ npx @naic/setup
 Proyektin kök qovluğunda (`package.json` olan yer):
 
 ```bash
-npx @naic/setup
+npx knightkit
 ```
 
 CLI belə işləyir:
@@ -43,7 +43,7 @@ CLI belə işləyir:
 5. `package.json`-a çatışmayan paketləri və script-ləri əlavə edir. Mövcud olanlara toxunmur.
 6. `npm install` və lazımi post-install əmrlərini işə salır.
 
-Əvəz olunan və ya merge olunan hər fayl əvvəlcə `.naic-backup/<tarix>/` qovluğuna kopyalanır. Bu
+Əvəz olunan və ya merge olunan hər fayl əvvəlcə `.knightkit-backup/<tarix>/` qovluğuna kopyalanır. Bu
 qovluq `.gitignore`-a avtomatik əlavə olunur.
 
 ### Flag-lar
@@ -52,7 +52,7 @@ qovluq `.gitignore`-a avtomatik əlavə olunur.
 |---|---|
 | `--yes` | Heç nə soruşmur. CORE hissələr və proyektdə artıq olan hissələr quraşdırılır. Konfliktdə `skip` seçilir. |
 | `--only=team-libs` | Yalnız sadalanan hissələri quraşdırır: `commit-sheriff`, `lint`, `team-libs`. |
-| `--project=ECISP` | `.commitsheriffrc.json` üçün Jira project key. |
+| `--project=ECISP` | `.commitsheriffrc.json` üçün Jira project key. Hərflə başlamalı, yalnız böyük hərf və rəqəm olmalıdır. Sualsız rejimdə və proyektdə `.commitsheriffrc.json` yoxdursa, məcburidir. |
 | `--modules=PRO,AUTH` | Branch və commit üçün modul siyahısı (`useModules: true` edir). Hər modul hərflə başlamalı, yalnız böyük hərf və rəqəm olmalıdır. |
 | `--on-conflict=skip\|merge\|overwrite` | Sualsız rejimdə konfliktlər üçün seçim. |
 | `--dry-run` | Heç nə yazmır, yalnız nəyin dəyişəcəyini göstərir. |
@@ -62,9 +62,9 @@ qovluq `.gitignore`-a avtomatik əlavə olunur.
 Nümunələr:
 
 ```bash
-npx @naic/setup --dry-run
-npx @naic/setup --yes --only=commit-sheriff --project=ECISP --modules=PRO,AUTH,PRS
-npx @naic/setup --yes --only=team-libs
+npx knightkit --dry-run
+npx knightkit --yes --only=commit-sheriff --project=ECISP --modules=PRO,AUTH,PRS
+npx knightkit --yes --only=team-libs
 ```
 
 ## Hissələr
@@ -79,6 +79,14 @@ Hook-lar quraşdırılmış `commit-sheriff` paketinin `templates/` qovluğundan
 son versiyanı götürür.
 
 Proyektə məxsus dəyişiklikləri olan hook-lar konflikt kimi göstərilir. Default seçim `skip`-dir.
+
+Jira project key-i flag-dan (`--project`), mövcud `.commitsheriffrc.json`-dan və ya interaktiv
+sualdan götürülür. Sualsız rejimdə heç biri yoxdursa, quraşdırma heç nə yazmadan dayanır.
+`--dry-run` belə halda dayanmır, `PROJ` göstərir və qeyd yazır.
+
+Proyekt git reposunun kökündə deyilsə (məsələn, monorepo-da alt paketdirsə), hissə atlanır. Səbəb:
+git hook-ları reponun kökündən işə salır, `.commitsheriffrc.json` da orada axtarılır. "Next steps"-də
+kök qovluq üçün əmr göstərilir.
 
 ### lint (CORE)
 
@@ -110,11 +118,11 @@ yoxlanılıb).
 - `eslint.config.mjs`-ə TypeScript faylları üçün `projectService: true` əlavə olunur. Preset-in
   `project: true` ayarı Vite-in `tsconfig.json`-unda işləmir, çünki o fayl yalnız `references`
   saxlayır ("file was not found in any of the provided project(s)").
-- Eyni fayla `{ ignores: ['eslint.config.*.mjs', '.naic-backup/**'] }` əlavə olunur. Yaradılan
-  `eslint.config.commit-sheriff.mjs`, `eslint.config.naic.mjs` və backup-lar heç bir tsconfig-də
+- Eyni fayla `{ ignores: ['eslint.config.*.mjs', '.knightkit-backup/**'] }` əlavə olunur. Yaradılan
+  `eslint.config.commit-sheriff.mjs`, `eslint.config.knightkit.mjs` və backup-lar heç bir tsconfig-də
   olmadığı üçün `eslint .` onlarda parsing xətası verirdi.
 - Proyektdə `eslint.config.js` varsa, silinir, çünki ESLint onu `.mjs`-dən əvvəl oxuyur. Köhnə nüsxə
-  `.naic-backup/`-dadır. Lazım olan qaydaları, məsələn `react-refresh`, oradan `eslint.config.mjs`-ə
+  `.knightkit-backup/`-dadır. Lazım olan qaydaları, məsələn `react-refresh`, oradan `eslint.config.mjs`-ə
   köçürün.
 
 `--dry-run` bu addımları "Would run" siyahısında göstərir. `--no-install` verilsə və ya install
@@ -124,8 +132,14 @@ Mövcud `lint` skripti saxlanılır. Məsələn, yeni Vite-də o, `oxlint`-dir. 
 ESLint ilə `npm run lint:fix` və pre-commit hook vasitəsilə işləyir. Bu barədə "Next steps"-də qeyd
 göstərilir.
 
-Köhnə `.eslintrc.*` faylları silinmir. ESLint 9 `eslint.config.mjs` olanda onları nəzərə almır,
-bunu CLI "Next steps" bölməsində göstərir.
+Köhnə `.eslintrc.*` faylları, həmçinin `eslint.config.cjs`, `.ts`, `.mts`, `.cts` silinmir. ESLint
+`eslint.config.mjs`-i onlardan əvvəl oxuyur, ona görə onlar artıq işləmir. CLI bunu "Next steps"
+bölməsində göstərir.
+
+Prettier `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml`, `.prettierrc.mjs` kimi faylları
+`.prettierrc.cjs`-dən əvvəl oxuyur. Ona görə bu fayllar `.prettierrc.cjs` yarandıqdan sonra silinir,
+köhnə nüsxələr `.knightkit-backup/`-da qalır. `package.json`-dakı `"prettier"` açarına toxunulmur, onun
+üçün "Next steps"-də qeyd göstərilir.
 
 ### team-libs
 
@@ -141,21 +155,24 @@ bunu CLI "Next steps" bölməsində göstərir.
 - **Köhnə versiya:** proyektdə paket artıq varsa, versiyası dəyişdirilmir. Fərq "versions kept"
   sətrində göstərilir.
 - **mhlang:** quraşdırılandan sonra `npx mhlang init` ilə i18n strukturu yaradılır.
-- **ESLint plugin-ləri:** `eslint.config.naic.mjs` yaradılır (hər plugin-in `flat/recommended`
+- **ESLint plugin-ləri:** `eslint.config.knightkit.mjs` yaradılır (hər plugin-in `flat/recommended`
   config-i). Quraşdırmadan sonra o, avtomatik olaraq ESLint config-inə qoşulur:
 
   ```js
-  import naicConventions from './eslint.config.naic.mjs';
+  import teamConventions from './eslint.config.knightkit.mjs';
   // ...
   const projectConfig = [...];
 
-  export default [...[projectConfig].flat(), ...naicConventions];
+  export default [...[projectConfig].flat(), ...teamConventions];
   ```
 
-  Qoşulma `add-eslint`-dən sonra işləyir, ona görə üzərinə yazılmır. Hədəf fayl `eslint.config.js`,
-  o yoxdursa `eslint.config.mjs`-dir. Heç biri yoxdursa, `eslint.config.mjs` yaradılır. Fayl artıq
-  `eslint.config.naic.mjs`-i import edirsə, toxunulmur. Fayl `export default` ilə bitmirsə (məsələn,
-  `module.exports`), "Next steps"-də əl addımı göstərilir.
+  Qoşulma `add-eslint`-dən sonra işləyir, ona görə üzərinə yazılmır. Hədəf fayl ESLint-in özünün
+  oxuduğu ilk fayldır: `eslint.config.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts` sırası ilə. Heç biri
+  yoxdursa, `eslint.config.mjs` yaradılır. Fayl artıq `eslint.config.knightkit.mjs`-i import edirsə,
+  toxunulmur. Fayl parser (acorn) ilə oxunur və yalnız `export default` ifadəsi dəyişdirilir, qalan kod
+  və şərhlər olduğu kimi qalır. Toolkit yalnız `.js` və `.mjs` fayllarını dəyişir. Hədəf `.cjs`/`.ts`
+  faylıdırsa, `export default` yoxdursa (məsələn, `module.exports`) və ya funksiya export olunursa,
+  "Next steps"-də əl addımı göstərilir.
 - **ESLint 10:** hər iki plugin-in `peerDependencies`-i `eslint ^8.57 || ^9`-dur, amma ESLint 10-da
   da işləyir. Install `ERESOLVE` ilə dayanmasın deyə `package.json`-a `overrides` yazılır
   (`"eslint": "$eslint"`). Proyektdə ESLint yoxdursa, `eslint@^9.0.0` əlavə olunur.
@@ -178,13 +195,13 @@ Bu problemlər toolkit-də deyil, `commit-sheriff` paketindədir və orada düz�
 4. **İlk commit-dən əvvəl branch adı yoxlanmır.** Hook bu halı "Detached HEAD" kimi görür.
 5. **`add-eslint` `eslint.config.mjs` yazır, amma mövcud `eslint.config.js`-ə toxunmur.** ESLint
    `eslint.config.js`-i `.mjs`-dən əvvəl oxuyur, ona görə yeni config işləmir. Vite proyektlərində
-   bu fayl default olaraq var idi. Toolkit onu silir, köhnə nüsxə `.naic-backup/`-da qalır.
+   bu fayl default olaraq var idi. Toolkit onu silir, köhnə nüsxə `.knightkit-backup/`-da qalır.
 6. **Preset `parserOptions.project: true` istifadə edir.** Vite-in `tsconfig.json`-u yalnız
    `references` saxlayır, ona görə hər `.ts`/`.tsx` faylında parsing xətası çıxır. Toolkit
    `projectService: true` əlavə edir.
 7. **Preset-in ignore siyahısında `**/*.config.mjs` var**, amma `eslint.config.commit-sheriff.mjs`
    bu nümunəyə uyğun gəlmir, ona görə `eslint .` öz konfiq faylında parsing xətası verir. Toolkit
-   `eslint.config.*.mjs` və `.naic-backup/**` üçün ignore əlavə edir.
+   `eslint.config.*.mjs` və `.knightkit-backup/**` üçün ignore əlavə edir.
 8. **Preset `typescript-eslint` ilə gəlir, o isə TypeScript 7-ni dəstəkləmir.** Toolkit
    TypeScript-i `~6.0`-a endirir.
 
@@ -194,21 +211,21 @@ Repo həm də Claude Code plugin-idir:
 
 ```
 /plugin marketplace add <bu reponun git URL-i>
-/plugin install naic@naic
+/plugin install knightkit@knightkit
 ```
 
-Sonra istənilən proyektdə `/naic:setup` əmrini işlədin. Əmr əvvəlcə `--dry-run` göstərir və hansı
+Sonra istənilən proyektdə `/knightkit:setup` əmrini işlədin. Əmr əvvəlcə `--dry-run` göstərir və hansı
 hissələrin quraşdırılacağını sizdən soruşur.
 
 ## Struktur
 
 ```
 packages/
-  setup/            @naic/setup — CLI (npx @naic/setup)
+  setup/            knightkit — CLI (npx knightkit)
     src/core/       kontekst, fayl konfliktləri, package.json patch, merge, ESLint config wrap
     src/modules/    commitSheriff.ts, lint.ts, teamLibs.ts (+ teamLibs.const.ts: TEAM_LIBS), registry.ts
 .claude-plugin/     plugin.json, marketplace.json
-commands/setup.md   /naic:setup
+commands/setup.md   /knightkit:setup
 ```
 
 Paketlərin kodu bu repoda deyil, hər biri öz reposundadır və npm-dən quraşdırılır.
@@ -243,8 +260,12 @@ Sonra bu README-dəki "Paketlər" cədvəlini yeniləyin.
 
 ## Yayım
 
-`@naic/setup` hələ npm-ə publish olunmayıb. Publish etməzdən əvvəl bunlar razılaşdırılmalıdır:
+`knightkit` npmjs.com-da scope-suz, açıq (public) paket kimi yayımlanır. `prepack` əvvəlcə build edir:
 
-- `@naic` scope-u kimə məxsusdur?
-- Hansı registry istifadə olunacaq (npmjs.com və ya daxili GitLab registry)?
-- Publish hüququ kimdə olacaq?
+```bash
+npm login
+npm publish -w knightkit
+```
+
+npm səhifəsində görünən README `packages/setup/README.md`-dir (ingiliscə). Paketlər, flag-lar və ya davranış
+dəyişəndə onu da yeniləyin. README yalnız yeni versiya publish olunanda npm-də dəyişir.

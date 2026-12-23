@@ -1,7 +1,8 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { isDirectory, isJsonObject, readJsonObject } from './fsUtils.js';
+import { isJsonObject, readJsonObject } from './fsUtils.js';
 
 import type { IPackageJson, IProjectContext, ISheriffConfig, TFramework } from './types.js';
 
@@ -11,15 +12,13 @@ function getFramework(deps: Record<string, string>): TFramework {
   return 'other';
 }
 
-function getGitRemoteHost(cwd: string) {
-  const remoteResult = spawnSync('git', ['remote', 'get-url', 'origin'], {
+function getGitRoot(cwd: string) {
+  const rootResult = spawnSync('git', ['rev-parse', '--show-toplevel'], {
     cwd,
     encoding: 'utf8',
   });
-  if (remoteResult.status !== 0) return null;
-  const remoteUrl = remoteResult.stdout.trim();
-  const hostMatch = /^(?:https?:\/\/|ssh:\/\/)?(?:[^@/]+@)?([^/:]+)/.exec(remoteUrl);
-  return hostMatch ? hostMatch[1] : null;
+  if (rootResult.status !== 0) return null;
+  return fs.realpathSync(rootResult.stdout.trim());
 }
 
 function toStringList(value: unknown) {
@@ -44,13 +43,15 @@ export function loadProjectContext(cwd: string): IProjectContext {
   const pkg = readJsonObject(path.join(cwd, 'package.json')) as IPackageJson | null;
   if (!pkg) throw new Error(`No readable package.json in ${cwd}`);
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const gitRoot = getGitRoot(cwd);
   return {
     cwd,
     pkg,
     deps,
     framework: getFramework(deps),
-    isGitRepo: isDirectory(path.join(cwd, '.git')),
-    gitRemoteHost: getGitRemoteHost(cwd),
+    gitRoot,
+    isGitRepo: gitRoot !== null,
+    isGitRoot: gitRoot === fs.realpathSync(cwd),
     sheriff: readSheriffConfig(cwd, pkg),
   };
 }

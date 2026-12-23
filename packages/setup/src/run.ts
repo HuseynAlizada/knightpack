@@ -19,10 +19,10 @@ import type {
 interface IDetectedModule {
   hint: string;
   status: TDetectStatus;
-  naicModule: IRegisteredModule;
+  toolkitModule: IRegisteredModule;
 }
 
-const GITIGNORE_BLOCK = '\n.naic-backup/\n';
+const GITIGNORE_BLOCK = '\n.knightkit-backup/\n';
 
 async function selectModules(
   detected: IDetectedModule[],
@@ -30,25 +30,25 @@ async function selectModules(
   isInteractive: boolean,
 ) {
   if (options.only)
-    return detected.filter(({ naicModule }) => options.only?.includes(naicModule.id));
+    return detected.filter(({ toolkitModule }) => options.only?.includes(toolkitModule.id));
 
-  const core = detected.filter(({ naicModule }) => naicModule.tier === 'core');
-  const optional = detected.filter(({ naicModule }) => naicModule.tier === 'optional');
+  const core = detected.filter(({ toolkitModule }) => toolkitModule.tier === 'core');
+  const optional = detected.filter(({ toolkitModule }) => toolkitModule.tier === 'optional');
   const presentOptional = optional.filter(({ status }) => status !== 'missing');
   if (!isInteractive || !optional.length) return [...core, ...presentOptional];
 
   const chosenIds = await multiselect<string>({
-    message: `Core parts are always set up (${core.map(({ naicModule }) => naicModule.label).join(', ')}). Optional parts:`,
+    message: `Core parts are always set up (${core.map(({ toolkitModule }) => toolkitModule.label).join(', ')}). Optional parts:`,
     required: false,
-    initialValues: presentOptional.map(({ naicModule }) => naicModule.id),
-    options: optional.map(({ naicModule, status, hint }) => ({
-      value: naicModule.id,
-      label: naicModule.label,
+    initialValues: presentOptional.map(({ toolkitModule }) => toolkitModule.id),
+    options: optional.map(({ toolkitModule, status, hint }) => ({
+      value: toolkitModule.id,
+      label: toolkitModule.label,
       hint: `${hint} · ${formatStatus(status)}`,
     })),
   });
   if (isCancel(chosenIds)) throw new Error('Cancelled');
-  return [...core, ...optional.filter(({ naicModule }) => chosenIds.includes(naicModule.id))];
+  return [...core, ...optional.filter(({ toolkitModule }) => chosenIds.includes(toolkitModule.id))];
 }
 
 function combinePlans(plans: IModulePlan[]): IModulePlan {
@@ -109,17 +109,17 @@ function runPostSteps(cwd: string, postSteps: IPostStep[]) {
 
 export async function runSetup(cwd: string, options: ISetupOptions) {
   const isInteractive = !options.yes && Boolean(process.stdin.isTTY);
-  intro(options.dryRun ? 'NAIC setup (dry run)' : 'NAIC setup');
+  intro(options.dryRun ? 'knightkit (dry run)' : 'knightkit');
 
   const ctx = loadProjectContext(cwd);
-  const detected = MODULES.map((naicModule) => ({
-    naicModule,
-    status: naicModule.detect(ctx),
-    hint: typeof naicModule.hint === 'function' ? naicModule.hint(ctx) : naicModule.hint,
+  const detected = MODULES.map((toolkitModule) => ({
+    toolkitModule,
+    status: toolkitModule.detect(ctx),
+    hint: typeof toolkitModule.hint === 'function' ? toolkitModule.hint(ctx) : toolkitModule.hint,
   }));
   note(
     detected
-      .map(({ naicModule, status }) => `${formatStatus(status).padEnd(12)} ${naicModule.label}`)
+      .map(({ toolkitModule, status }) => `${formatStatus(status).padEnd(12)} ${toolkitModule.label}`)
       .join('\n'),
     `${ctx.pkg.name ?? cwd} · ${ctx.framework}`,
   );
@@ -132,16 +132,16 @@ export async function runSetup(cwd: string, options: ISetupOptions) {
 
   const io = { options, isInteractive };
   const plans: IModulePlan[] = [];
-  for (const { naicModule } of selected) {
-    log.step(naicModule.label);
-    plans.push(await naicModule.resolve(ctx, io));
+  for (const { toolkitModule } of selected) {
+    log.step(toolkitModule.label);
+    plans.push(await toolkitModule.resolve(ctx, io));
   }
   const plan = combinePlans(plans);
-  const backupDir = `.naic-backup/${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  const backupDir = `.knightkit-backup/${new Date().toISOString().replace(/[:.]/g, '-')}`;
   plan.files.push({
     path: '.gitignore',
     kind: 'append',
-    marker: '.naic-backup/',
+    marker: '.knightkit-backup/',
     content: GITIGNORE_BLOCK,
   });
 

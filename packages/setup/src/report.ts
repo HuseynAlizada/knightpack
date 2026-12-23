@@ -15,7 +15,6 @@ const RESULT_LABELS: Record<TFileResult, string> = {
   merged: 'merged',
   appended: 'appended',
   skipped: 'skipped (conflict)',
-  kept: 'kept (exists)',
   conflict: 'conflict — will ask',
 };
 
@@ -24,7 +23,7 @@ export function formatStatus(status: TDetectStatus) {
 }
 
 export function formatFileReports(fileReports: IFileReport[], isDryRun: boolean) {
-  const unprefixedResults: TFileResult[] = ['unchanged', 'conflict', 'kept'];
+  const unprefixedResults: TFileResult[] = ['unchanged', 'conflict'];
   return fileReports
     .map((report) => {
       const label = RESULT_LABELS[report.result];

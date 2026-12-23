@@ -1,11 +1,11 @@
 {
-  "name": "naic",
-  "owner": { "name": "NAIC frontend team" },
+  "name": "knightkit",
+  "owner": { "name": "Frontend team" },
   "plugins": [
     {
-      "name": "naic",
+      "name": "knightkit",
       "source": "./",
-      "description": "NAIC team toolkit (/naic:setup)"
+      "description": "Team toolkit (/knightkit:setup)"
     }
   ]
 }

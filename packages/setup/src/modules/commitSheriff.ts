@@ -6,6 +6,7 @@ import { confirm, isCancel, text } from '@clack/prompts';
 import { isDirectory, isFile, readText, toJsonText } from '../core/fsUtils.js';
 import { getPackageDir, getPackageVersion } from '../core/templates.js';
 import { defineModule, emptyPlan } from '../core/defineModule.js';
+import { getInvalidKeys, isValidKey, parseKeyList } from '../core/sheriffKeys.js';
 
 import type { IModuleIo, IProjectContext, ISheriffConfig } from '../core/types.js';
 
@@ -35,45 +36,49 @@ const COMMIT_TYPES = [
   'build',
   'revert',
 ];
-const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9]*$/;
+const PROJECT_PLACEHOLDER = 'PROJ';
 
 function unwrap<TValue>(value: TValue): Exclude<TValue, symbol> {
   if (isCancel(value)) throw new Error('Cancelled');
   return value as Exclude<TValue, symbol>;
 }
 
-function parseModuleList(rawModules: string) {
-  return rawModules
-    .split(',')
-    .map((moduleName) => moduleName.trim().toUpperCase())
-    .filter(Boolean);
-}
-
-function validateModuleList(value: string | undefined) {
-  const invalidModules = parseModuleList(value ?? '').filter(
-    (moduleName) => !PROJECT_KEY_PATTERN.test(moduleName),
-  );
+function validateModuleList(rawModules: string | undefined) {
+  const invalidModules = getInvalidKeys(parseKeyList(rawModules ?? ''));
   return invalidModules.length
     ? `Not a module name: ${invalidModules.join(', ')}. Use letters and digits starting with a letter, e.g. PRO, AUTH`
     : undefined;
 }
 
-function validateProjectKey(value: string | undefined) {
-  return PROJECT_KEY_PATTERN.test(value ?? '')
-    ? undefined
-    : 'Use uppercase letters and digits, e.g. ECISP';
+function validateProjectKey(rawProject: string | undefined) {
+  return isValidKey(rawProject ?? '') ? undefined : 'Use uppercase letters and digits, e.g. ECISP';
 }
 
-async function askSheriffConfig(ctx: IProjectContext, io: IModuleIo): Promise<ISheriffConfig> {
+function isNestedPackage(ctx: IProjectContext) {
+  return ctx.isGitRepo && !ctx.isGitRoot;
+}
+
+async function askSheriffConfig(
+  ctx: IProjectContext,
+  io: IModuleIo,
+): Promise<ISheriffConfig | null> {
+  if (isNestedPackage(ctx)) return null;
   const existing = ctx.sheriff;
   const flagModules = io.options.modules;
   const knownProject = io.options.project ?? existing?.project;
   const fallback: ISheriffConfig = {
-    project: knownProject ?? 'PROJ',
+    project: knownProject ?? PROJECT_PLACEHOLDER,
     modules: flagModules ?? existing?.modules ?? [],
     useModules: flagModules ? flagModules.length > 0 : (existing?.useModules ?? false),
   };
-  if (!io.isInteractive) return fallback;
+  if (!io.isInteractive) {
+    if (!knownProject && !io.options.dryRun) {
+      throw new Error(
+        'commit-sheriff needs a Jira project key: pass --project=KEY (e.g. --project=ECISP). Nothing was changed.',
+      );
+    }
+    return fallback;
+  }
 
   const project = unwrap(
     await text({
@@ -98,7 +103,7 @@ async function askSheriffConfig(ctx: IProjectContext, io: IModuleIo): Promise<IS
       initialValue: fallback.modules.join(', '),
     }),
   );
-  return { project, useModules, modules: parseModuleList(rawModules) };
+  return { project, useModules, modules: parseKeyList(rawModules) };
 }
 
 function getHookFiles() {
@@ -111,7 +116,7 @@ function getHookFiles() {
   }));
 }
 
-export default defineModule<ISheriffConfig>({
+export default defineModule<ISheriffConfig | null>({
   tier: 'core',
   id: 'commit-sheriff',
   label: 'commit-sheriff',
@@ -127,6 +132,12 @@ export default defineModule<ISheriffConfig>({
   ask: askSheriffConfig,
   plan(ctx, sheriffConfig) {
     const plan = emptyPlan();
+    if (!sheriffConfig) {
+      plan.notes.push(
+        `commit-sheriff skipped: this folder is inside the git repository at ${ctx.gitRoot}, and git runs the hooks from there. Run the setup in that folder: npx knightkit --only=commit-sheriff --cwd="${ctx.gitRoot}"`,
+      );
+      return plan;
+    }
     const rcConfig = {
       ...sheriffConfig,
       branchTypes: BRANCH_TYPES,
@@ -157,8 +168,10 @@ export default defineModule<ISheriffConfig>({
       plan.notes.push(
         'Not a git repository: husky hooks activate after `git init` + `npm install`.',
       );
-    if (sheriffConfig.project === 'PROJ')
-      plan.notes.push('Project key is the placeholder "PROJ": set it in .commitsheriffrc.json.');
+    if (sheriffConfig.project === PROJECT_PLACEHOLDER)
+      plan.notes.push(
+        `No Jira project key given: the real run stops unless you pass --project=KEY (the dry run shows "${PROJECT_PLACEHOLDER}").`,
+      );
     const huskyInternalDir = path.join(ctx.cwd, '.husky', '_');
     const isHusky8Layout =
       readText(path.join(huskyInternalDir, 'husky.sh')) !== null &&

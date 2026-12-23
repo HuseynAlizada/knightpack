@@ -1,4 +1,4 @@
-import type { IModulePlan, INaicModule, IRegisteredModule } from './types.js';
+import type { IModulePlan, IToolkitModule, IRegisteredModule } from './types.js';
 
 export function emptyPlan(): IModulePlan {
   return {
@@ -15,8 +15,8 @@ export function emptyPlan(): IModulePlan {
   };
 }
 
-export function defineModule<TAnswer>(naicModule: INaicModule<TAnswer>): IRegisteredModule {
-  const { ask, plan, ...meta } = naicModule;
+export function defineModule<TAnswer>(toolkitModule: IToolkitModule<TAnswer>): IRegisteredModule {
+  const { ask, plan, ...meta } = toolkitModule;
   return {
     ...meta,
     async resolve(ctx, io) {

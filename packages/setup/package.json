@@ -1,11 +1,25 @@
 {
-  "name": "@naic/setup",
-  "version": "0.1.0",
-  "description": "npx @naic/setup — installs NAIC team packages into a project",
+  "name": "knightkit",
+  "version": "0.1.1",
+  "description": "One command that sets up git hooks, ESLint, Prettier and ready-made React and Next.js packages in your project",
+  "keywords": [
+    "cli",
+    "setup",
+    "project-setup",
+    "git-hooks",
+    "husky",
+    "commit-lint",
+    "eslint",
+    "prettier",
+    "lint-staged",
+    "react",
+    "nextjs",
+    "typescript"
+  ],
   "license": "UNLICENSED",
   "type": "module",
   "bin": {
-    "naic-setup": "dist/cli.js"
+    "knightkit": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -15,13 +29,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "prepack": "npm run build",
     "type-check": "tsc -p tsconfig.json --noEmit"
   },
   "publishConfig": {
-    "access": "restricted"
+    "access": "public"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
+    "acorn": "^8.19.2",
     "commit-sheriff": "^3.0.1"
   },
   "devDependencies": {

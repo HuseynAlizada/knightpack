@@ -11,7 +11,7 @@ export type TConflictChoice = 'skip' | 'overwrite' | 'merge';
 export type TFileKind = 'json' | 'text' | 'append';
 
 export type TFileResult =
-  'created' | 'unchanged' | 'overwritten' | 'merged' | 'appended' | 'skipped' | 'kept' | 'conflict';
+  'created' | 'unchanged' | 'overwritten' | 'merged' | 'appended' | 'skipped' | 'conflict';
 
 export type TJsonValue = string | number | boolean | null | TJsonValue[] | IJsonObject;
 
@@ -37,9 +37,10 @@ export interface IProjectContext {
   cwd: string;
   pkg: IPackageJson;
   isGitRepo: boolean;
+  isGitRoot: boolean;
   framework: TFramework;
   deps: Record<string, string>;
-  gitRemoteHost: string | null;
+  gitRoot: string | null;
   sheriff: ISheriffConfig | null;
 }
 
@@ -59,8 +60,6 @@ export interface IFileOp {
   content: string;
   mode?: number;
   marker?: string;
-  onlyIfMissing?: boolean;
-  isManaged?: boolean;
 }
 
 export interface ICommand {
@@ -93,7 +92,7 @@ export interface IModuleIo {
   isInteractive: boolean;
 }
 
-export interface INaicModule<TAnswer> {
+export interface IToolkitModule<TAnswer> {
   id: TModuleId;
   tier: TTier;
   hint: string | ((ctx: IProjectContext) => string);
